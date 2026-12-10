@@ -45,6 +45,7 @@
   .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:20px; margin-left:6px; background:#e8ecf7; color:var(--verde); }
   .tag.off { background:#fbe9e7; color:var(--erro); }
   .oculto { display:none !important; }
+  #docFrame { width:100%; height:70vh; border:1px solid #dde3e0; border-radius:10px; background:#fff; display:block; }
   .versao { text-align:center; font-size:11px; color:#9aa3a0; margin:24px 0 10px; }
   .versao.aviso { color:var(--erro); }
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; z-index:20; padding:16px; }
@@ -122,6 +123,16 @@
     </form>
     <button class="btn sec" onclick="mostrar('inicio')">← Voltar</button>
   </section>
+  <!-- VER DOCUMENTO -->
+  <section id="v-doc" class="oculto">
+    <div class="cartao">
+      <h2 id="docTitulo">📄 Documento</h2>
+      <p class="ola" id="docEstado">A carregar…</p>
+      <div class="erro" id="docErro"></div>
+      <iframe id="docFrame" class="oculto" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Documento"></iframe>
+    </div>
+    <button class="btn sec" onclick="mostrar('inicio')">← Voltar</button>
+  </section>
   <div class="versao" id="versao"></div>
 </main>
 
@@ -166,7 +177,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '1.8 · 10/12/2026';
+  var VERSAO_APP = '1.9 · 10/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -194,7 +205,7 @@
   }
 
   function mostrar(v) {
-    ['carregar', 'login', 'inicio', 'password', 'admin'].forEach(function (x) { $('v-' + x).classList.toggle('oculto', x !== v); });
+    ['carregar', 'login', 'inicio', 'password', 'admin', 'doc'].forEach(function (x) { $('v-' + x).classList.toggle('oculto', x !== v); });
     $('topo').classList.toggle('oculto', v === 'login' || v === 'carregar');
     if (v === 'admin') carregarLista();
     if (v === 'password') {
@@ -269,6 +280,9 @@
         if (b.imprimir) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { pedirImprimir(b); };
+        } else if (b.ver) {
+          a = el('button', 'btn', b.titulo);
+          a.onclick = function () { verDocumento(b); };
         } else {
           a = el('a', 'btn', b.titulo);
           a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -278,6 +292,25 @@
       c.appendChild(card);
     });
     mostrar('inicio');
+  }
+
+  // ---------- Ver documento (lido pelo servidor; o ficheiro continua privado) ----------
+  function verDocumento(b) {
+    $('docTitulo').textContent = '📄 ' + b.titulo;
+    $('docEstado').textContent = 'A carregar…'; $('docEstado').classList.remove('oculto');
+    $('docErro').textContent = '';
+    var f = $('docFrame'); f.classList.add('oculto'); f.srcdoc = '';
+    mostrar('doc');
+    chamar('verDocumento', [token, b.docId], function (res) {
+      if (!res.ok) { $('docEstado').classList.add('oculto'); $('docErro').textContent = res.erro; return; }
+      var ajuste = '<base target="_blank"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<style>body{max-width:none!important;padding:12px!important;margin:0!important;word-wrap:break-word}' +
+        'img{max-width:100%!important;height:auto!important}table{max-width:100%!important}</style>';
+      var html = String(res.html || '');
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + ajuste; }) : ajuste + html;
+      f.srcdoc = html;
+      $('docEstado').classList.add('oculto'); f.classList.remove('oculto');
+    });
   }
 
   // ---------- Impressão ----------
