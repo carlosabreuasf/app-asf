@@ -166,7 +166,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '1.7 · 10/12/2026';
+  var VERSAO_APP = '1.8 · 10/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -284,7 +284,7 @@
   var docAtual = null;
   function pedirImprimir(b) {
     docAtual = b;
-    $('mTitulo').textContent = '🖨️ ' + b.titulo;
+    $('mTitulo').textContent = '🖨️ ' + b.titulo + (b.nome ? ' – ' + b.nome : '');
     $('mSim').disabled = false; $('mSim').textContent = 'Sim, imprimir';
     $('mErro').textContent = $('mOk').textContent = '';
     $('mImprimir').classList.remove('oculto');
