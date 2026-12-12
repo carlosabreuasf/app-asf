@@ -182,7 +182,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '2.1 · 12/12/2026';
+  var VERSAO_APP = '2.2 · 12/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -273,7 +273,7 @@
 
   // ---------- Início (gerado a partir de SECCOES no servidor) ----------
   function abrir(s) {
-    sessao = s; diaMostrado = new Date().toDateString();
+    sessao = s; diaMostrado = diaApp();
     $('ola').textContent = 'Olá, ' + s.nome + '.';
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
@@ -404,7 +404,8 @@
   }
 
   // ---------- Piada do dia: muda sozinha quando o dia muda (sem fechar a app) ----------
-  var diaMostrado = new Date().toDateString();
+  function diaApp() { return new Date(Date.now() - 4 * 3600 * 1000).toDateString(); } // o dia muda às 4h
+  var diaMostrado = diaApp();
   function pintarTextos(card, textos) {
     Array.prototype.slice.call(card.querySelectorAll('.textoDia')).forEach(function (p) { p.remove(); });
     textos.forEach(function (t) {
@@ -413,10 +414,10 @@
     });
   }
   function atualizarDia() {
-    if (!token || !sessao || new Date().toDateString() === diaMostrado) return;
+    if (!token || !sessao || diaApp() === diaMostrado) return;
     chamar('obterSessao', [token], function (res) {
       if (!res.ok || !res.sessao) return;
-      diaMostrado = new Date().toDateString();
+      diaMostrado = diaApp();
       sessao = res.sessao;
       res.sessao.seccoes.forEach(function (sec) {
         var card = sec.textos && document.getElementById('sec-' + sec.id);
