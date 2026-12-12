@@ -38,6 +38,8 @@
   .logo img { width:70%; max-width:280px; }
   .sub { text-align:center; color:var(--cinza); margin-bottom:22px; }
   .ola { color:var(--cinza); margin:0 0 14px; }
+  .textoDia { margin:0 0 10px; font-size:16px; line-height:1.45; }
+  .textoDia b { display:block; color:#354b97; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
   .util { border-top:1px solid #eef2f0; padding:12px 0; }
   .util:first-of-type { border-top:0; }
   .util .n { font-weight:600; }
@@ -180,7 +182,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '2.0 · 10/12/2026';
+  var VERSAO_APP = '2.1 · 12/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -271,13 +273,14 @@
 
   // ---------- Início (gerado a partir de SECCOES no servidor) ----------
   function abrir(s) {
-    sessao = s;
+    sessao = s; diaMostrado = new Date().toDateString();
     $('ola').textContent = 'Olá, ' + s.nome + '.';
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
     s.seccoes.forEach(function (sec) {
       var card = el('div', 'cartao');
       card.appendChild(el('h2', null, (sec.icone || '') + ' ' + sec.titulo));
+      if (sec.textos) { card.id = 'sec-' + sec.id; pintarTextos(card, sec.textos); }
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -400,6 +403,28 @@
     });
   }
 
+  // ---------- Piada do dia: muda sozinha quando o dia muda (sem fechar a app) ----------
+  var diaMostrado = new Date().toDateString();
+  function pintarTextos(card, textos) {
+    Array.prototype.slice.call(card.querySelectorAll('.textoDia')).forEach(function (p) { p.remove(); });
+    textos.forEach(function (t) {
+      var p = el('p', 'textoDia'); p.appendChild(el('b', null, t.rotulo)); p.appendChild(document.createTextNode(t.texto));
+      card.appendChild(p);
+    });
+  }
+  function atualizarDia() {
+    if (!token || !sessao || new Date().toDateString() === diaMostrado) return;
+    chamar('obterSessao', [token], function (res) {
+      if (!res.ok || !res.sessao) return;
+      diaMostrado = new Date().toDateString();
+      sessao = res.sessao;
+      res.sessao.seccoes.forEach(function (sec) {
+        var card = sec.textos && document.getElementById('sec-' + sec.id);
+        if (card) pintarTextos(card, sec.textos);
+      });
+    });
+  }
+
   // ---------- Aviso de versão nova ----------
   // De tempos a tempos (e quando a app volta a ficar visível) pergunta ao servidor qual é a versão.
   // Se o servidor tiver uma versão MAIS RECENTE do que este ecrã, mostra o aviso com o botão Atualizar.
@@ -421,6 +446,7 @@
   var ultimaVerificacao = Date.now();
   function verificarVersao() {
     ultimaVerificacao = Date.now();
+    atualizarDia();
     google.script.run.withSuccessHandler(function (v) { if (eNova(v)) avisarNovaVersao(v); }).obterVersao();
   }
   setInterval(function () { if (!document.hidden) verificarVersao(); }, 5 * 60 * 1000);
