@@ -49,6 +49,13 @@
   .meteoDia .t { font-size:16px; font-weight:600; white-space:nowrap; }
   .meteoDia .t .min { color:#2f6db5; } .meteoDia .t .max { color:#8b5a2b; }
   .meteoVazio { font-size:14px; color:var(--cinza); margin:0; }
+  .aniv { margin-top:8px; }
+  .aniv ul { list-style:none; margin:0; padding:0; }
+  .aniv li { padding:8px 10px; background:#f3f5f9; border-radius:10px; margin-top:6px; line-height:1.35; }
+  .aniv li b { display:block; }
+  .aniv li span { color:var(--cinza); font-size:14px; }
+  .aniv li .quando { color:#354b97; font-weight:600; }
+  .aniv p { margin:6px 0 0; color:var(--cinza); }
   .textoDia b { display:block; color:#354b97; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
   .util { border-top:1px solid #eef2f0; padding:12px 0; }
   .util:first-of-type { border-top:0; }
@@ -193,7 +200,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '2.8 · 13/12/2026';
+  var VERSAO_APP = '2.9 · 13/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -304,6 +311,11 @@
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
+        } else if (b.aniversarios) {
+          a = el('button', 'btn', b.titulo);
+          var caixa = el('div', 'aniv oculto');
+          a.onclick = function () { verAniversarios(a, caixa); };
+          card.appendChild(a); a = caixa;
         } else {
           a = el('a', 'btn', b.titulo);
           a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -313,6 +325,30 @@
       c.appendChild(card);
     });
     mostrar('inicio');
+  }
+
+  // ---------- Aniversariantes (há 7 dias até amanhã) ----------
+  function verAniversarios(botao, caixa) {
+    // Carregar outra vez esconde a lista (se já estiver mostrada).
+    if (!caixa.classList.contains('oculto') && !caixa.dataset.carregar) { caixa.classList.add('oculto'); return; }
+    caixa.innerHTML = ''; caixa.appendChild(el('p', null, 'A procurar…')); caixa.classList.remove('oculto');
+    caixa.dataset.carregar = '1';
+    chamar('aniversariantes', [token], function (res) {
+      delete caixa.dataset.carregar; caixa.innerHTML = '';
+      if (!res.ok) { caixa.appendChild(el('p', 'erro', res.erro)); return; }
+      if (!res.lista.length) { caixa.appendChild(el('p', null, 'Ninguém faz anos entre ' + res.inicio + ' e ' + res.fim + '.')); return; }
+      var ul = el('ul');
+      res.lista.forEach(function (p) {
+        var li = el('li');
+        li.appendChild(el('b', null, p.nome));
+        var linha = el('span', null, (p.localidade ? p.localidade + ' · ' : '') + p.data);
+        var q = p.desvio === 0 ? 'hoje' : p.desvio === 1 ? 'amanhã' : p.desvio === -1 ? 'ontem' : 'há ' + (-p.desvio) + ' dias';
+        linha.appendChild(document.createTextNode(' · ')); linha.appendChild(el('span', 'quando', q));
+        li.appendChild(linha); ul.appendChild(li);
+      });
+      caixa.appendChild(ul);
+      caixa.appendChild(el('p', null, 'De ' + res.inicio + ' a ' + res.fim + '.'));
+    });
   }
 
   // ---------- Ver documento (lido pelo servidor; o ficheiro continua privado) ----------
