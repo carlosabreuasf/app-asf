@@ -26,7 +26,7 @@
   .cartao h2 { margin:0 0 12px; font-size:18px; display:flex; gap:8px; align-items:center; }
   label { display:block; font-size:14px; color:var(--cinza); margin:10px 0 4px; }
   input, select { width:100%; padding:12px; font-size:17px; border:1px solid #cfd8d3; border-radius:10px; background:#fff; }
-  .btn { display:block; width:100%; text-align:center; padding:15px; margin-top:12px; border:0; border-radius:12px; font-size:17px; font-weight:600; background:var(--verde2); color:#fff; text-decoration:none; cursor:pointer; }
+  .btn { display:block; width:100%; text-align:center; padding:12.5px 15px; margin-top:12px; border:0; border-radius:12px; font-size:17px; font-weight:600; background:var(--verde2); color:#fff; text-decoration:none; cursor:pointer; }
   .btn:active { transform:scale(.98); }
   .btn.sec { background:#e8ecf7; color:var(--verde); }
   .btn.pequeno { display:inline-block; width:auto; padding:8px 12px; font-size:14px; margin:6px 6px 0 0; }
@@ -39,6 +39,16 @@
   .sub { text-align:center; color:var(--cinza); margin-bottom:22px; }
   .ola { color:var(--cinza); margin:0 0 14px; }
   .textoDia { margin:0 0 10px; font-size:16px; line-height:1.45; }
+  .cartao.meteo { padding:12px 16px; }
+  .cartao.meteo h2 { margin:0 0 6px; font-size:16px; }
+  .cartao.meteo h2 small { margin-left:auto; font-size:12px; font-weight:400; color:var(--cinza); }
+  .meteoDias { display:flex; gap:10px; }
+  .meteoDia { flex:1; display:flex; align-items:center; gap:8px; background:#f3f5f9; border-radius:10px; padding:6px 10px; min-width:0; }
+  .meteoDia .ic { font-size:28px; line-height:1; }
+  .meteoDia .q { font-size:13px; color:var(--cinza); }
+  .meteoDia .t { font-size:16px; font-weight:600; white-space:nowrap; }
+  .meteoDia .t .min { color:#2f6db5; } .meteoDia .t .max { color:#c0392b; }
+  .meteoVazio { font-size:14px; color:var(--cinza); margin:0; }
   .textoDia b { display:block; color:#354b97; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
   .util { border-top:1px solid #eef2f0; padding:12px 0; }
   .util:first-of-type { border-top:0; }
@@ -182,7 +192,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '2.2 · 12/12/2026';
+  var VERSAO_APP = '2.3 · 13/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -278,9 +288,12 @@
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
     s.seccoes.forEach(function (sec) {
-      var card = el('div', 'cartao');
-      card.appendChild(el('h2', null, (sec.icone || '') + ' ' + sec.titulo));
+      var card = el('div', sec.meteo ? 'cartao meteo' : 'cartao');
+      var h2 = el('h2', null, (sec.icone || '') + ' ' + sec.titulo);
+      if (sec.local) h2.appendChild(el('small', null, sec.local + ' · IPMA'));
+      card.appendChild(h2);
       if (sec.textos) { card.id = 'sec-' + sec.id; pintarTextos(card, sec.textos); }
+      if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -413,15 +426,34 @@
       card.appendChild(p);
     });
   }
+  // Meteorologia: quadradinho compacto com hoje e amanhã (ícone, mínima e máxima).
+  var meteoEm = Date.now();
+  function pintarMeteo(card, dias) {
+    var antigo = card.querySelector('.meteoDias, .meteoVazio'); if (antigo) antigo.remove();
+    if (!dias || !dias.length) { card.appendChild(el('p', 'meteoVazio', 'Previsão indisponível de momento.')); return; }
+    var linha = el('div', 'meteoDias');
+    dias.forEach(function (d) {
+      var c = el('div', 'meteoDia'); c.title = d.descricao || '';
+      c.appendChild(el('span', 'ic', d.icone));
+      var txt = el('div'); txt.appendChild(el('div', 'q', d.dia));
+      var t = el('div', 't'); t.appendChild(el('span', 'min', d.min + '°')); t.appendChild(document.createTextNode(' / '));
+      t.appendChild(el('span', 'max', d.max + '°')); txt.appendChild(t);
+      c.appendChild(txt); linha.appendChild(c);
+    });
+    card.appendChild(linha);
+  }
   function atualizarDia() {
-    if (!token || !sessao || diaApp() === diaMostrado) return;
+    // Atualiza quando o dia muda (piada) e, de hora a hora, a meteorologia.
+    if (!token || !sessao || (diaApp() === diaMostrado && Date.now() - meteoEm < 3600 * 1000)) return;
+    meteoEm = Date.now();
     chamar('obterSessao', [token], function (res) {
       if (!res.ok || !res.sessao) return;
       diaMostrado = diaApp();
       sessao = res.sessao;
       res.sessao.seccoes.forEach(function (sec) {
-        var card = sec.textos && document.getElementById('sec-' + sec.id);
-        if (card) pintarTextos(card, sec.textos);
+        var card = document.getElementById('sec-' + sec.id);
+        if (card && sec.textos) pintarTextos(card, sec.textos);
+        if (card && sec.meteo) pintarMeteo(card, sec.meteo);
       });
     });
   }
