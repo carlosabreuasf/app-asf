@@ -56,6 +56,17 @@
   .aniv li span { color:var(--cinza); font-size:14px; }
   .aniv li .quando { color:#354b97; font-weight:600; }
   .aniv p { margin:6px 0 0; color:var(--cinza); }
+  .hor { margin-top:8px; }
+  .hor .nav { display:flex; gap:6px; align-items:center; }
+  .hor .nav input { flex:1; min-width:0; margin:0; padding:8px; font-size:16px; }
+  .hor .nav button { flex:0 0 auto; width:auto; margin:0; padding:7px 12px; }
+  .hor .hojeB { margin-top:6px; }
+  .hor .diaT { margin:10px 0 4px; font-weight:700; color:#354b97; text-transform:capitalize; }
+  .hor ul { list-style:none; margin:0; padding:0; }
+  .hor li { padding:8px 10px; background:#f3f5f9; border-radius:10px; margin-top:6px; display:flex; justify-content:space-between; gap:8px; }
+  .hor li span { color:var(--cinza); font-size:14px; }
+  .hor li b { text-align:right; }
+  .hor p { margin:6px 0 0; color:var(--cinza); }
   .textoDia b { display:block; color:#354b97; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
   .util { border-top:1px solid #eef2f0; padding:12px 0; }
   .util:first-of-type { border-top:0; }
@@ -200,7 +211,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '2.9 · 13/12/2026';
+  var VERSAO_APP = '3.0 · 17/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -296,6 +307,7 @@
     $('ola').textContent = 'Olá, ' + s.nome + '.';
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
+    var nHorario = 0;
     s.seccoes.forEach(function (sec) {
       var card = el('div', sec.meteo ? 'cartao meteo' : 'cartao');
       var h2 = el('h2', null, (sec.icone || '') + ' ' + sec.titulo);
@@ -316,6 +328,11 @@
           var caixa = el('div', 'aniv oculto');
           a.onclick = function () { verAniversarios(a, caixa); };
           card.appendChild(a); a = caixa;
+        } else if (b.horario) {
+          a = el('button', 'btn', b.titulo);
+          var caixaH = el('div', 'hor oculto'), numH = nHorario++;
+          a.onclick = function () { verHorario(numH, caixaH); };
+          card.appendChild(a); a = caixaH;
         } else {
           a = el('a', 'btn', b.titulo);
           a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -348,6 +365,65 @@
       });
       caixa.appendChild(ul);
       caixa.appendChild(el('p', null, 'De ' + res.inicio + ' a ' + res.fim + '.'));
+    });
+  }
+
+  // ---------- Horários (pesquisa por data) ----------
+  function hojeISO() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function verHorario(n, caixa) {
+    if (!caixa.classList.contains('oculto') && !caixa.dataset.carregar) { caixa.classList.add('oculto'); return; }
+    caixa.innerHTML = ''; caixa.appendChild(el('p', null, 'A carregar…')); caixa.classList.remove('oculto');
+    caixa.dataset.carregar = '1';
+    chamar('horario', [token, n], function (res) {
+      delete caixa.dataset.carregar; caixa.innerHTML = '';
+      if (!res.ok) { caixa.appendChild(el('p', 'erro', res.erro)); return; }
+      if (!res.dias.length) { caixa.appendChild(el('p', null, 'A folha não tem datas.')); return; }
+      var dias = res.dias, porData = {};
+      dias.forEach(function (d, i) { porData[d.data] = i; });
+      var nav = el('div', 'nav');
+      var ant = el('button', 'btn sec', '◀'), seg = el('button', 'btn sec', '▶');
+      var inp = el('input'); inp.type = 'date'; inp.min = dias[0].data; inp.max = dias[dias.length - 1].data;
+      nav.appendChild(ant); nav.appendChild(inp); nav.appendChild(seg);
+      var hojeB = el('button', 'btn sec hojeB', 'Hoje');
+      var res1 = el('div');
+      caixa.appendChild(nav); caixa.appendChild(hojeB); caixa.appendChild(res1);
+      var hoje = hojeISO();
+      function nomeDe(l) { l = String(l || '').trim(); var n = res.legenda[l.toUpperCase()]; return n ? l + ' – ' + n : (l || '—'); }
+      function pintar(iso) {
+        inp.value = iso; res1.innerHTML = '';
+        var i = porData[iso];
+        var dt = iso.split('-');
+        if (i === undefined) {
+          res1.appendChild(el('p', null, 'Sem horário para ' + dt[2] + '-' + dt[1] + '-' + dt[0] + '. Este ficheiro vai de ' +
+            dias[0].data.split('-').reverse().join('-') + ' a ' + dias[dias.length - 1].data.split('-').reverse().join('-') + '.'));
+          return;
+        }
+        var d = dias[i];
+        res1.appendChild(el('p', 'diaT', (d.dia ? d.dia + ', ' : '') + dt[2] + '-' + dt[1] + '-' + dt[0] + (iso === hoje ? ' (hoje)' : '')));
+        var ul = el('ul');
+        d.turnos.forEach(function (t, k) {
+          if (!t) return;
+          var li = el('li');
+          if (res.colunas[k]) li.appendChild(el('span', null, res.colunas[k]));
+          li.appendChild(el('b', null, nomeDe(t)));
+          ul.appendChild(li);
+        });
+        res1.appendChild(ul);
+      }
+      function mudar(k) {
+        var i = porData[inp.value];
+        if (i === undefined) i = k > 0 ? -1 : dias.length;
+        i = Math.max(0, Math.min(dias.length - 1, i + k));
+        pintar(dias[i].data);
+      }
+      ant.onclick = function () { mudar(-1); };
+      seg.onclick = function () { mudar(1); };
+      hojeB.onclick = function () { pintar(hoje); };
+      inp.onchange = function () { if (inp.value) pintar(inp.value); };
+      pintar(porData[hoje] !== undefined ? hoje : (hoje < dias[0].data ? dias[0].data : dias[dias.length - 1].data));
     });
   }
 
