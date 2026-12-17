@@ -211,7 +211,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.0 · 17/12/2026';
+  var VERSAO_APP = '3.1 · 17/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -407,7 +407,8 @@
         d.turnos.forEach(function (t, k) {
           if (!t) return;
           var li = el('li');
-          if (res.colunas[k]) li.appendChild(el('span', null, res.colunas[k]));
+          var cols = d.colunas || res.colunas || [];
+          if (cols[k]) li.appendChild(el('span', null, cols[k]));
           li.appendChild(el('b', null, nomeDe(t)));
           ul.appendChild(li);
         });
