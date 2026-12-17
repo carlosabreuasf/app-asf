@@ -63,9 +63,9 @@
   .hor .hojeB { margin-top:6px; }
   .hor .diaT { margin:10px 0 4px; font-weight:700; color:#354b97; text-transform:capitalize; }
   .hor ul { list-style:none; margin:0; padding:0; }
-  .hor li { padding:8px 10px; background:#f3f5f9; border-radius:10px; margin-top:6px; display:flex; justify-content:space-between; gap:8px; }
-  .hor li span { color:var(--cinza); font-size:14px; }
-  .hor li b { text-align:right; }
+  .hor li { padding:8px 10px; background:#f3f5f9; border-radius:10px; margin-top:6px; display:flex; align-items:center; gap:8px; }
+  .hor li span { color:var(--cinza); font-size:14px; flex:0 0 38%; }
+  .hor li b { flex:1; text-align:center; }
   .hor p { margin:6px 0 0; color:var(--cinza); }
   .textoDia b { display:block; color:#354b97; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:2px; }
   .util { border-top:1px solid #eef2f0; padding:12px 0; }
@@ -211,7 +211,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.1 · 17/12/2026';
+  var VERSAO_APP = '3.2 · 17/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -401,8 +401,12 @@
             dias[0].data.split('-').reverse().join('-') + ' a ' + dias[dias.length - 1].data.split('-').reverse().join('-') + '.'));
           return;
         }
-        var d = dias[i];
-        res1.appendChild(el('p', 'diaT', (d.dia ? d.dia + ', ' : '') + dt[2] + '-' + dt[1] + '-' + dt[0] + (iso === hoje ? ' (hoje)' : '')));
+        // Mostra o dia escolhido e os dois dias seguintes (pedido do Carlos).
+        for (var j = i; j < Math.min(i + 3, dias.length); j++) pintarDia(dias[j]);
+      }
+      function pintarDia(d) {
+        var dt = d.data.split('-');
+        res1.appendChild(el('p', 'diaT', (d.dia ? d.dia + ', ' : '') + dt[2] + '-' + dt[1] + '-' + dt[0] + (d.data === hoje ? ' (hoje)' : '')));
         var ul = el('ul');
         d.turnos.forEach(function (t, k) {
           if (!t) return;
