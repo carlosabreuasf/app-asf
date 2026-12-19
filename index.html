@@ -56,6 +56,9 @@
   .aniv li span { color:var(--cinza); font-size:14px; }
   .aniv li .quando { color:#354b97; font-weight:600; }
   .aniv p { margin:6px 0 0; color:var(--cinza); }
+  /* Ampulheta animada enquanto um ficheiro carrega (pedido do Carlos, 19/12) */
+  .ampulheta { display:inline-block; font-size:1.4em; vertical-align:middle; animation:virarAmp 1.6s ease-in-out infinite; }
+  @keyframes virarAmp { 0%,40% { transform:rotate(0deg); } 50%,90% { transform:rotate(180deg); } 100% { transform:rotate(360deg); } }
   .hor { margin-top:8px; }
   .hor .nav { display:flex; gap:6px; align-items:center; }
   .hor .nav input { flex:1; min-width:0; margin:0; padding:8px; font-size:16px; }
@@ -98,7 +101,7 @@
 </header>
 
 <main>
-  <div id="v-carregar" class="carregar">A carregar…</div>
+  <div id="v-carregar" class="carregar"><span class="ampulheta" aria-hidden="true">⏳</span> A carregar…</div>
 
   <!-- LOGIN -->
   <section id="v-login" class="oculto">
@@ -161,7 +164,7 @@
     <button class="btn sec" style="margin-bottom:12px" onclick="voltarDoc()">← Voltar ao início</button>
     <div class="cartao">
       <h2 id="docTitulo">📄 Documento</h2>
-      <p class="ola" id="docEstado">A carregar…</p>
+      <p class="ola" id="docEstado"><span class="ampulheta" aria-hidden="true">⏳</span> A carregar…</p>
       <div class="erro" id="docErro"></div>
       <iframe id="docFrame" class="oculto" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Documento"></iframe>
     </div>
@@ -211,7 +214,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.2 · 17/12/2026';
+  var VERSAO_APP = '3.3 · 19/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -226,6 +229,13 @@
   var obrigatorio = false;
 
   function $(id) { return document.getElementById(id); }
+  // Mensagem de espera com a ampulheta animada.
+  function aEsperar(txt, soConteudo) {
+    var p = soConteudo ? document.createDocumentFragment() : el('p');
+    var a = el('span', 'ampulheta', '⏳'); a.setAttribute('aria-hidden', 'true');
+    p.appendChild(a); p.appendChild(document.createTextNode(' ' + txt));
+    return p;
+  }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 
   function chamar(fn, args, ok) {
@@ -348,7 +358,7 @@
   function verAniversarios(botao, caixa) {
     // Carregar outra vez esconde a lista (se já estiver mostrada).
     if (!caixa.classList.contains('oculto') && !caixa.dataset.carregar) { caixa.classList.add('oculto'); return; }
-    caixa.innerHTML = ''; caixa.appendChild(el('p', null, 'A procurar…')); caixa.classList.remove('oculto');
+    caixa.innerHTML = ''; caixa.appendChild(aEsperar('A procurar…')); caixa.classList.remove('oculto');
     caixa.dataset.carregar = '1';
     chamar('aniversariantes', [token], function (res) {
       delete caixa.dataset.carregar; caixa.innerHTML = '';
@@ -375,7 +385,7 @@
   }
   function verHorario(n, caixa) {
     if (!caixa.classList.contains('oculto') && !caixa.dataset.carregar) { caixa.classList.add('oculto'); return; }
-    caixa.innerHTML = ''; caixa.appendChild(el('p', null, 'A carregar…')); caixa.classList.remove('oculto');
+    caixa.innerHTML = ''; caixa.appendChild(aEsperar('A carregar…')); caixa.classList.remove('oculto');
     caixa.dataset.carregar = '1';
     chamar('horario', [token, n], function (res) {
       delete caixa.dataset.carregar; caixa.innerHTML = '';
@@ -449,7 +459,7 @@
   }
   function verDocumento(b) {
     $('docTitulo').textContent = '📄 ' + b.titulo;
-    $('docEstado').textContent = 'A carregar…'; $('docEstado').classList.remove('oculto');
+    $('docEstado').innerHTML = ''; $('docEstado').appendChild(aEsperar('A carregar…', true)); $('docEstado').classList.remove('oculto');
     $('docErro').textContent = '';
     var f = novoFrame(); f.classList.add('oculto');
     mostrar('doc');
