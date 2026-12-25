@@ -215,7 +215,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.4 · 22/12/2026';
+  var VERSAO_APP = '3.5 · 25/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -347,8 +347,10 @@
         } else {
           a = el('a', 'btn', b.titulo);
           a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          if (b.copiar) a.onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(b.copiar).catch(function () {}); };
         }
         card.appendChild(a);
+        if (b.nota) card.appendChild(el('div', 'contagem', b.nota));
         if (b.contagem) {
           var cont = el('div', 'contagem');
           card.appendChild(cont); pintarContagem(cont);
