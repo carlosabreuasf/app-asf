@@ -174,6 +174,15 @@
   <div class="versao" id="versao"></div>
 </main>
 
+<div id="mMx" class="modal oculto" onclick="if(event.target===this)this.classList.add('oculto')">
+  <div class="cartao">
+    <h2>💻 Importar turnos no MX?</h2>
+    <p>O computador do posto tem de estar ligado e desbloqueado, com o MX aberto.</p>
+    <button class="btn" onclick="confirmarMX()">Sim, importar</button>
+    <button class="btn sec" onclick="$('mMx').classList.add('oculto')">Cancelar</button>
+  </div>
+</div>
+
 <div id="mImprimir" class="modal oculto" onclick="if(event.target===this)fecharImprimir()">
   <div class="cartao">
     <h2 id="mTitulo">🖨️ Imprimir?</h2>
@@ -215,7 +224,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.5 · 25/12/2026';
+  var VERSAO_APP = '3.6 · 25/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -331,6 +340,12 @@
         if (b.imprimir) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { pedirImprimir(b); };
+        } else if (b.mx) {
+          a = el('button', 'btn', b.titulo);
+          a.disabled = true;
+          a.onclick = function () { $('mMx').classList.remove('oculto'); };
+          var infoMx = el('div', 'contagem');
+          card.appendChild(a); iniciarMX(a, infoMx, b.titulo); a = infoMx;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
@@ -347,10 +362,8 @@
         } else {
           a = el('a', 'btn', b.titulo);
           a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-          if (b.copiar) a.onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(b.copiar).catch(function () {}); };
         }
         card.appendChild(a);
-        if (b.nota) card.appendChild(el('div', 'contagem', b.nota));
         if (b.contagem) {
           var cont = el('div', 'contagem');
           card.appendChild(cont); pintarContagem(cont);
@@ -360,6 +373,56 @@
     });
     mostrar('inicio');
   }
+
+  // ---------- MX: importação de turnos (confirmação, pedido e estado) ----------
+  var mx = null, mxTimer = null;
+  function iniciarMX(botao, info, titulo) {
+    mx = { botao: botao, info: info, titulo: titulo };
+    info.appendChild(aEsperar('A ver o estado…'));
+    consultarMX();
+  }
+  function consultarMX() {
+    clearTimeout(mxTimer);
+    if (!mx || !token) return;
+    var este = mx;
+    // Sem avisos de erro a cada tentativa: se a ligação falhar, volta a tentar daqui a pouco.
+    google.script.run
+      .withSuccessHandler(function (res) {
+        if (este !== mx || !token) return;
+        if (res && res.ok === false && res.erro === 'SESSAO') return expirou();
+        pintarMX(res);
+      })
+      .withFailureHandler(function () { if (este === mx) mxTimer = setTimeout(consultarMX, 15000); })
+      .estadoMX(token);
+  }
+  function pintarMX(res) {
+    clearTimeout(mxTimer);
+    mx.info.innerHTML = '';
+    if (!res.ok) { mx.botao.disabled = false; mx.info.textContent = res.erro; return; }
+    var p = res.pedido;
+    mx.botao.disabled = !!(p && p.ativo);
+    mx.botao.textContent = '';
+    if (p && p.ativo) {
+      mx.botao.appendChild(aEsperar('A importar…', true));
+      mx.info.textContent = 'Pedido às ' + p.pedido + '. Pode usar o resto da app.';
+      mxTimer = setTimeout(consultarMX, 15000);
+      return;
+    }
+    mx.botao.textContent = mx.titulo;
+    if (!p) return;
+    var titulos = { 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
+    mx.info.textContent = (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+  }
+  function confirmarMX() {
+    $('mMx').classList.add('oculto');
+    if (!mx) return;
+    mx.botao.disabled = true;
+    var este = mx;
+    chamar('pedirMX', [token], function (res) { if (este === mx) pintarMX(res); });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && mx && document.body.contains(mx.botao)) consultarMX();
+  });
 
   // ---------- Fichas de clientes criadas por cada responsável ----------
   function pintarContagem(caixa) {
