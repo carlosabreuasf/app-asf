@@ -224,7 +224,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.6 · 25/12/2026';
+  var VERSAO_APP = '3.7 · 25/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -345,7 +345,10 @@
           a.disabled = true;
           a.onclick = function () { $('mMx').classList.remove('oculto'); };
           var infoMx = el('div', 'contagem');
-          card.appendChild(a); iniciarMX(a, infoMx, b.titulo); a = infoMx;
+          card.appendChild(a); card.appendChild(infoMx);
+          var lig = el('button', 'btn sec', 'Ligar o computador'), codMx = el('div', 'contagem');
+          lig.onclick = function () { pedirCodigoMX(codMx); };
+          iniciarMX(a, infoMx, b.titulo); card.appendChild(lig); a = codMx;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
@@ -398,8 +401,9 @@
   function pintarMX(res) {
     clearTimeout(mxTimer);
     mx.info.innerHTML = '';
-    if (!res.ok) { mx.botao.disabled = false; mx.info.textContent = res.erro; return; }
+    if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
     var p = res.pedido;
+    var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por ligar. ') : '';
     mx.botao.disabled = !!(p && p.ativo);
     mx.botao.textContent = '';
     if (p && p.ativo) {
@@ -409,9 +413,16 @@
       return;
     }
     mx.botao.textContent = mx.titulo;
+    mx.info.textContent = pc;
     if (!p) return;
     var titulos = { 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
-    mx.info.textContent = (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    mx.info.textContent = pc + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+  }
+  function pedirCodigoMX(destino) {
+    destino.textContent = 'A pedir o código…';
+    chamar('gerarCodigoMX', [token], function (res) {
+      destino.textContent = res.ok ? 'Escreva no programa do computador (vale 10 minutos): ' + res.codigo : res.erro;
+    });
   }
   function confirmarMX() {
     $('mMx').classList.add('oculto');
