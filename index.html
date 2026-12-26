@@ -50,6 +50,7 @@
   .meteoDia .t .min { color:#2f6db5; } .meteoDia .t .max { color:#8b5a2b; }
   .meteoVazio { font-size:14px; color:var(--cinza); margin:0; }
   .solLinhas { font-size:14px; line-height:1.5; }
+  .solLinhas svg { width:18px; height:18px; vertical-align:-3px; margin-right:4px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
   .solLinhas .lua { display:flex; align-items:center; gap:8px; margin-top:4px; }
   .solLinhas .lua .ic { font-size:24px; line-height:1; }
   .solLinhas .prox { font-size:12px; color:var(--cinza); display:flex; justify-content:space-between; }
@@ -228,7 +229,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.8 · 26/12/2026';
+  var VERSAO_APP = '3.9 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -682,10 +683,20 @@
     card.appendChild(linha);
   }
   // Sol e Lua: horas do sol, duração do dia e da noite e fases da lua.
+  // Horizonte, meio sol e uma seta (para cima no nascer, para baixo no pôr).
+  function iconeSol(seta) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path'); p.setAttribute('d', 'M3 20h18M7 20a5 5 0 0 1 10 0M12 3v7' + seta);
+    svg.appendChild(p); return svg;
+  }
   function pintarSol(card, s) {
     var antigo = card.querySelector('.solLinhas'); if (antigo) antigo.remove();
     var c = el('div', 'solLinhas');
-    c.appendChild(el('div', null, '🌅 Nascer ' + s.nascer + ' · 🌇 Pôr ' + s.por));
+    var horas = el('div');
+    horas.appendChild(iconeSol('M9 6l3-3 3 3')); horas.appendChild(document.createTextNode('Nascer ' + s.nascer + ' · '));
+    horas.appendChild(iconeSol('M9 7l3 3 3-3')); horas.appendChild(document.createTextNode('Pôr ' + s.por));
+    c.appendChild(horas);
     c.appendChild(el('div', null, 'Dia ' + s.dia + ' · Noite ' + s.noite));
     var lua = el('div', 'lua');
     lua.appendChild(el('span', 'ic', s.lua.icone));
