@@ -39,6 +39,8 @@
   .sub { text-align:center; color:var(--cinza); margin-bottom:22px; }
   .ola { color:var(--cinza); margin:0 0 14px; }
   .textoDia { margin:0 0 10px; font-size:16px; line-height:1.45; }
+  .cartao.aviso { border-left:5px solid #f2c747; line-height:1.4; white-space:pre-line; }
+  .cartao.aviso h2 { margin:0 0 6px; white-space:normal; }
   .cartao.meteo { padding:12px 16px; }
   .cartao.meteo h2 { margin:0 0 6px; font-size:16px; }
   .cartao.meteo h2 small { margin-left:auto; font-size:12px; font-weight:400; color:var(--cinza); }
@@ -148,6 +150,7 @@
       <path d="M178 108V94l22-13 22 13v14z" fill="#070d22"/><path d="M192 108V99a8 8 0 0 1 16 0v9z" fill="#f2c747"/>
     </svg>
     <div id="faixa" class="oculto"></div>
+    <div id="avisos"></div>
     <p class="ola" id="ola"></p>
     <div id="seccoes"></div>
     <button class="btn sec" onclick="mostrar('password')">Alterar a minha palavra-passe</button>
@@ -251,7 +254,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '4.9 · 26/12/2026';
+  var VERSAO_APP = '5.0 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -375,11 +378,32 @@
     });
   }
 
+  // Avisos do administrador: ficam até carregar em OK.
+  function pintarAvisos(lista) {
+    var c = $('avisos'); c.innerHTML = '';
+    (lista || []).forEach(function (a) {
+      var card = el('div', 'cartao aviso');
+      card.appendChild(el('h2', null, '🔔 Aviso'));
+      card.appendChild(el('div', null, a.texto));
+      var b = el('button', 'btn', 'OK');
+      b.type = 'button';
+      b.onclick = function () {
+        b.disabled = true;
+        chamar('fecharAviso', [token, a.id], function (res) {
+          if (res.ok) c.removeChild(card); else b.disabled = false;
+        });
+      };
+      card.appendChild(b);
+      c.appendChild(card);
+    });
+  }
+
   // ---------- Início (gerado a partir de SECCOES no servidor) ----------
   function abrir(s) {
     sessao = s; diaMostrado = diaApp();
     document.body.classList.toggle('natal', !!s.natal);
     pintarFaixa(s.faixa);
+    pintarAvisos(s.avisos);
     $('ola').textContent = 'Olá, ' + s.nome + '.';
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
@@ -768,6 +792,7 @@
       sessao = res.sessao;
       document.body.classList.toggle('natal', !!res.sessao.natal);
       pintarFaixa(res.sessao.faixa);
+      pintarAvisos(res.sessao.avisos);
       res.sessao.seccoes.forEach(function (sec) {
         var card = document.getElementById('sec-' + sec.id);
         if (card && sec.textos) pintarTextos(card, sec.textos);
