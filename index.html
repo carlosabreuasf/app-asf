@@ -96,12 +96,10 @@
   label.manter { display:flex; align-items:center; gap:10px; color:var(--texto); font-size:15px; margin:16px 0 4px; }
   label.manter input { width:22px; height:22px; margin:0; flex:none; }
   .carregar { text-align:center; color:var(--cinza); padding:40px 0; }
-  /* Visual de Natal (body.natal): estrela de Belém, luzes e cores da época */
+  /* Visual de Natal (body.natal): estrela de Belém, fundo e detalhes dourados */
   #ceuNatal { display:none; }
-  body.natal { --verde2:#8c2232; background:#f7f3ea; }
+  body.natal { background:#f7f3ea; }
   body.natal header { border-bottom-color:#d9a62e; }
-  body.natal header::after { content:""; position:absolute; left:0; right:0; top:100%; height:12px; pointer-events:none;
-    background:radial-gradient(circle at 8px 6px,#c0392b 4px,transparent 4.5px) 0 0/48px 12px,radial-gradient(circle at 24px 6px,#e0ac2b 4px,transparent 4.5px) 0 0/48px 12px,radial-gradient(circle at 40px 6px,#1f7a4d 4px,transparent 4.5px) 0 0/48px 12px; }
   body.natal #ceuNatal { display:block; width:100%; height:auto; border-radius:14px; margin:4px 0 14px; }
   body.natal .cartao { border-top:3px solid #d9a62e; }
   body.natal #seccoes .cartao h2::after { content:"✦"; color:#d9a62e; margin-left:2px; }
@@ -250,7 +248,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '4.0 · 26/12/2026';
+  var VERSAO_APP = '4.1 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
