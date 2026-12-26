@@ -96,6 +96,19 @@
   label.manter { display:flex; align-items:center; gap:10px; color:var(--texto); font-size:15px; margin:16px 0 4px; }
   label.manter input { width:22px; height:22px; margin:0; flex:none; }
   .carregar { text-align:center; color:var(--cinza); padding:40px 0; }
+  /* Visual de Natal (body.natal): estrela de Belém, luzes e cores da época */
+  #ceuNatal { display:none; }
+  body.natal { --verde2:#8c2232; background:#f7f3ea; }
+  body.natal header { border-bottom-color:#d9a62e; }
+  body.natal header::after { content:""; position:absolute; left:0; right:0; top:100%; height:12px; pointer-events:none;
+    background:radial-gradient(circle at 8px 6px,#c0392b 4px,transparent 4.5px) 0 0/48px 12px,radial-gradient(circle at 24px 6px,#e0ac2b 4px,transparent 4.5px) 0 0/48px 12px,radial-gradient(circle at 40px 6px,#1f7a4d 4px,transparent 4.5px) 0 0/48px 12px; }
+  body.natal #ceuNatal { display:block; width:100%; height:auto; border-radius:14px; margin:4px 0 14px; }
+  body.natal .cartao { border-top:3px solid #d9a62e; }
+  body.natal #seccoes .cartao h2::after { content:"✦"; color:#d9a62e; margin-left:2px; }
+  body.natal #seccoes .cartao.meteo h2::after { display:none; }
+  #ceuNatal .brilho { animation:brilhar 2.6s ease-in-out infinite; }
+  @keyframes brilhar { 50% { opacity:.55; } }
+  @media (prefers-reduced-motion:reduce) { #ceuNatal .brilho { animation:none; } }
 </style>
 </head>
 <body>
@@ -126,6 +139,14 @@
 
   <!-- INÍCIO -->
   <section id="v-inicio" class="oculto">
+    <svg id="ceuNatal" viewBox="0 0 400 130" role="img" aria-label="Estrela de Belém">
+      <rect width="400" height="130" fill="#16234f"/>
+      <g fill="#fff"><circle cx="22" cy="20" r="1.3"/><circle cx="48" cy="52" r="1"/><circle cx="70" cy="16" r="1"/><circle cx="96" cy="38" r="1.4"/><circle cx="128" cy="14" r="1"/><circle cx="150" cy="58" r="1"/><circle cx="262" cy="22" r="1.2"/><circle cx="286" cy="54" r="1"/><circle cx="312" cy="12" r="1"/><circle cx="336" cy="38" r="1.4"/><circle cx="364" cy="18" r="1"/><circle cx="378" cy="62" r="1"/><circle cx="40" cy="80" r="0.9"/><circle cx="238" cy="48" r="0.9"/></g>
+      <g class="brilho" stroke="#f7d774" stroke-width="1.5" stroke-linecap="round"><path d="M200 8v74M172 40h56M184 24l32 32M216 24l-32 32"/></g>
+      <path d="M200 20l4.5 15.5L220 40l-15.5 4.5L200 70l-4.5-25.5L180 40l15.5-4.5z" fill="#ffe9a3"/>
+      <path d="M0 108Q70 84 140 104T290 100Q350 88 400 102V130H0z" fill="#0c1533"/>
+      <path d="M178 108V94l22-13 22 13v14z" fill="#070d22"/><path d="M192 108V99a8 8 0 0 1 16 0v9z" fill="#f2c747"/>
+    </svg>
     <p class="ola" id="ola"></p>
     <div id="seccoes"></div>
     <button class="btn sec" onclick="mostrar('password')">Alterar a minha palavra-passe</button>
@@ -229,7 +250,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '3.9 · 26/12/2026';
+  var VERSAO_APP = '4.0 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -264,6 +285,7 @@
   }
 
   function mostrar(v) {
+    if (v === 'login') document.body.classList.remove('natal');
     ['carregar', 'login', 'inicio', 'password', 'admin', 'doc'].forEach(function (x) { $('v-' + x).classList.toggle('oculto', x !== v); });
     $('topo').classList.toggle('oculto', v === 'login' || v === 'carregar');
     if (v === 'admin') carregarLista();
@@ -329,6 +351,7 @@
   // ---------- Início (gerado a partir de SECCOES no servidor) ----------
   function abrir(s) {
     sessao = s; diaMostrado = diaApp();
+    document.body.classList.toggle('natal', !!s.natal);
     $('ola').textContent = 'Olá, ' + s.nome + '.';
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
@@ -715,6 +738,7 @@
       if (!res.ok || !res.sessao) return;
       diaMostrado = diaApp();
       sessao = res.sessao;
+      document.body.classList.toggle('natal', !!res.sessao.natal);
       res.sessao.seccoes.forEach(function (sec) {
         var card = document.getElementById('sec-' + sec.id);
         if (card && sec.textos) pintarTextos(card, sec.textos);
