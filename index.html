@@ -99,8 +99,11 @@
   label.manter input { width:22px; height:22px; margin:0; flex:none; }
   .carregar { text-align:center; color:var(--cinza); padding:40px 0; }
   /* Faixa de dias especiais (texto ao centro e mensagens à volta) */
-  #faixa { display:grid; grid-template-columns:1fr auto 1fr; gap:24px 8px; align-items:center; text-align:center; margin:4px 0 14px; padding:18px 10px; border-radius:14px; color:#fff; font-size:15px; line-height:1.3; background:#16234f; }
-  #faixa .centro { color:#ffe9a3; font-size:40px; font-weight:800; letter-spacing:.04em; padding:0 6px; }
+  #faixa { display:grid; grid-template-columns:1fr auto 1fr; grid-template-rows:1fr 1fr; gap:0 6px; align-items:center; justify-items:center; text-align:center; aspect-ratio:400/130; margin:4px 0 14px; padding:6px 8px; border-radius:14px; color:#fff; font-size:15px; line-height:1.2; background:#16234f; }
+  #faixa .centro { grid-column:2; grid-row:1 / 3; max-width:160px; }
+  #faixa .simbolo { font-size:28px; line-height:1.25; }
+  #faixa .titulo { color:#ffe9a3; font-size:38px; font-weight:800; letter-spacing:.04em; line-height:1.15; }
+  #faixa .titulo.longo { font-size:21px; }
   body.comFaixa #v-inicio #ceuNatal { display:none; }
   /* Visual de Natal (body.natal): estrela de Belém, fundo e detalhes dourados */
   #ceuNatal { display:none; }
@@ -254,7 +257,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.0 · 26/12/2026';
+  var VERSAO_APP = '5.1 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -352,28 +355,27 @@
     apagarLocal(); tokenNoEndereco(null); token = null; sessao = null; mostrar('login');
   }
 
-  // Faixa de um dia especial: o servidor diz o que mostrar (centro + 8 mensagens à volta).
+  // Faixa de um dia especial: o centro e, quando fizer sentido, até 4 mensagens aos lados.
+  // Tem a mesma altura da faixa de Natal com a estrela.
   function pintarFaixa(f) {
     var c = $('faixa'); c.innerHTML = '';
     c.classList.toggle('oculto', !f);
     c.style.background = (f && f.fundo) || ''; // cores e símbolo vêm da folha
     document.body.classList.toggle('comFaixa', !!f);
     if (!f) return;
-    // Lugar de cada mensagem à sorte, um pouco desalinhadas e metade inclinadas.
-    var ms = f.mensagens.slice();
+    var meio = el('div', 'centro');
+    if (f.simbolo) meio.appendChild(el('div', 'simbolo', f.simbolo));
+    var titulo = el('div', f.centro.length > 6 ? 'titulo longo' : 'titulo', f.centro);
+    if (f.cor) titulo.style.color = f.cor;
+    meio.appendChild(titulo);
+    c.appendChild(meio);
+    var ms = f.mensagens.filter(Boolean).slice(0, 4);
     for (var k = ms.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = ms[k]; ms[k] = ms[j]; ms[j] = t; }
-    var par = Math.floor(Math.random() * 2);
+    var lugares = ms.length > 2 ? [[1, 1], [3, 2], [1, 2], [3, 1]] : [[1, '1 / 3'], [3, '1 / 3']];
     ms.forEach(function (m, i) {
-      if (i === 4) {
-        var meio = el('div', 'centro', f.centro);
-        if (f.centro.length > 6) { meio.style.fontSize = '24px'; meio.style.maxWidth = '160px'; } // texto comprido da folha
-        if (f.cor) meio.style.color = f.cor;
-        if (f.simbolo) { var s = el('div', null, f.simbolo); s.style.fontSize = '32px'; meio.insertBefore(s, meio.firstChild); }
-        c.appendChild(meio);
-      }
       var d = el('div', null, m);
-      var ang = i % 2 === par ? (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 8) : 0;
-      d.style.transform = 'translate(' + Math.round(Math.random() * 10 - 5) + 'px,' + Math.round(Math.random() * 12 - 6) + 'px) rotate(' + Math.round(ang) + 'deg)';
+      d.style.gridColumn = lugares[i][0]; d.style.gridRow = lugares[i][1];
+      d.style.transform = 'rotate(' + Math.round(Math.random() * 16 - 8) + 'deg)';
       c.appendChild(d);
     });
   }
