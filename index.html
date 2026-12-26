@@ -251,7 +251,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '4.8 · 26/12/2026';
+  var VERSAO_APP = '4.9 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -353,6 +353,7 @@
   function pintarFaixa(f) {
     var c = $('faixa'); c.innerHTML = '';
     c.classList.toggle('oculto', !f);
+    c.style.background = (f && f.fundo) || ''; // cores e símbolo vêm da folha
     document.body.classList.toggle('comFaixa', !!f);
     if (!f) return;
     // Lugar de cada mensagem à sorte, um pouco desalinhadas e metade inclinadas.
@@ -363,6 +364,8 @@
       if (i === 4) {
         var meio = el('div', 'centro', f.centro);
         if (f.centro.length > 6) { meio.style.fontSize = '24px'; meio.style.maxWidth = '160px'; } // texto comprido da folha
+        if (f.cor) meio.style.color = f.cor;
+        if (f.simbolo) { var s = el('div', null, f.simbolo); s.style.fontSize = '32px'; meio.insertBefore(s, meio.firstChild); }
         c.appendChild(meio);
       }
       var d = el('div', null, m);
