@@ -251,7 +251,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '4.6 · 26/12/2026';
+  var VERSAO_APP = '4.7 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -738,8 +738,8 @@
     var antigo = card.querySelector('.solLinhas'); if (antigo) antigo.remove();
     var c = el('div', 'solLinhas');
     var horas = el('div');
-    horas.appendChild(iconeSol('M9 6l3-3 3 3')); horas.appendChild(document.createTextNode('Nascer ' + s.nascer + ' · '));
-    horas.appendChild(iconeSol('M9 7l3 3 3-3')); horas.appendChild(document.createTextNode('Pôr ' + s.por));
+    horas.appendChild(iconeSol('M9 6l3-3 3 3')); horas.appendChild(document.createTextNode('Nascer do sol ' + s.nascer + ' · '));
+    horas.appendChild(iconeSol('M9 7l3 3 3-3')); horas.appendChild(document.createTextNode('Pôr do sol ' + s.por));
     c.appendChild(horas);
     c.appendChild(el('div', null, 'Dia ' + s.dia + ' · Noite ' + s.noite));
     var lua = el('div', 'lua');
