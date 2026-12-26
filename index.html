@@ -257,7 +257,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.1 · 26/12/2026';
+  var VERSAO_APP = '5.2 · 26/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -431,7 +431,10 @@
           card.appendChild(a); card.appendChild(infoMx);
           var lig = el('button', 'btn sec', 'Ligar o computador'), codMx = el('div', 'contagem');
           lig.onclick = function () { pedirCodigoMX(codMx); };
-          iniciarMX(a, infoMx, b.titulo); card.appendChild(lig); a = codMx;
+          var rst = el('button', 'btn sec oculto', 'Reset');
+          rst.onclick = function () { resetarMX(); };
+          card.appendChild(rst);
+          iniciarMX(a, infoMx, b.titulo, rst); card.appendChild(lig); a = codMx;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
@@ -462,8 +465,8 @@
 
   // ---------- MX: importação de turnos (confirmação, pedido e estado) ----------
   var mx = null, mxTimer = null;
-  function iniciarMX(botao, info, titulo) {
-    mx = { botao: botao, info: info, titulo: titulo };
+  function iniciarMX(botao, info, titulo, reset) {
+    mx = { botao: botao, info: info, titulo: titulo, reset: reset };
     info.appendChild(aEsperar('A ver o estado…'));
     consultarMX();
   }
@@ -484,6 +487,8 @@
   function pintarMX(res) {
     clearTimeout(mxTimer);
     mx.info.innerHTML = '';
+    mx.reset.disabled = false;
+    mx.reset.classList.toggle('oculto', !(res.ok && res.pedido && res.pedido.ativo)); // só enquanto espera
     if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
     var p = res.pedido;
     var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por ligar. ') : '';
@@ -498,8 +503,14 @@
     mx.botao.textContent = mx.titulo;
     mx.info.textContent = pc;
     if (!p) return;
-    var titulos = { 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
+    var titulos = { 'CANCELADO': '⏹️ Processo cancelado', 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
     mx.info.textContent = pc + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+  }
+  function resetarMX() {
+    if (!mx) return;
+    mx.reset.disabled = true;
+    var este = mx;
+    chamar('resetMX', [token], function (res) { if (este === mx) pintarMX(res); });
   }
   function pedirCodigoMX(destino) {
     destino.textContent = 'A pedir o código…';
