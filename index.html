@@ -57,6 +57,7 @@
   .solLinhas .lua .ic { font-size:24px; line-height:1; }
   .solLinhas .prox { font-size:12px; color:var(--cinza); display:flex; justify-content:space-between; }
   .contagem.fichas { margin-left:-12px; margin-right:-12px; white-space:nowrap; font-size:clamp(10px, 3.3vw, 13px); } /* uma só linha */
+  .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
   .contagem { margin-top:6px; font-size:13px; line-height:1.4; text-align:center; color:var(--cinza); }
   .aniv { margin-top:8px; }
   .aniv ul { list-style:none; margin:0; padding:0; }
@@ -258,7 +259,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.3 · 27/12/2026';
+  var VERSAO_APP = '5.4 · 27/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -488,6 +489,7 @@
   function pintarMX(res) {
     clearTimeout(mxTimer);
     mx.info.innerHTML = '';
+    mx.info.classList.remove('erroMx');
     mx.reset.disabled = false;
     mx.reset.classList.toggle('oculto', !(res.ok && res.pedido && res.pedido.ativo)); // só enquanto espera
     if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
@@ -497,7 +499,7 @@
     mx.botao.textContent = '';
     if (p && p.ativo) {
       mx.botao.appendChild(aEsperar('A importar…', true));
-      mx.info.textContent = 'Pedido às ' + p.pedido + '. Pode usar o resto da app.';
+      mx.info.textContent = (p.auto ? 'Importação automática das 7:30, iniciada às ' : 'Pedido às ') + p.pedido + '. Pode usar o resto da app.';
       mxTimer = setTimeout(consultarMX, 15000);
       return;
     }
@@ -505,7 +507,8 @@
     mx.info.textContent = pc;
     if (!p) return;
     var titulos = { 'CANCELADO': '⏹️ Processo cancelado', 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
-    mx.info.textContent = pc + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    mx.info.classList.toggle('erroMx', p.estado !== 'CONCLUIDO' && p.estado !== 'CANCELADO');
+    mx.info.textContent = pc + (p.auto ? 'Automático das 7:30: ' : '') + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
   }
   function resetarMX() {
     if (!mx) return;
