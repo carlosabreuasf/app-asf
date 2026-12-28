@@ -61,6 +61,7 @@
   textarea.quadro { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
   .interruptor { display:block; margin:0 0 10px auto; min-width:110px; padding:8px 16px; border:2px solid #cfd6e6; border-radius:999px; background:#eef0f4; color:#5b6472; font:inherit; font-weight:700; cursor:pointer; }
   .interruptor.ligado { background:#354b97; border-color:#354b97; color:#fff; }
+  .interruptor.novo { background:#1e8e4a; border-color:#1e8e4a; color:#fff; }
   div.quadro { min-height:320px; padding:4px 12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; }
   .quadro .msg { padding:8px 0; border-bottom:1px solid #e6e9f2; }
   .quadro .msg:last-child { border-bottom:0; }
@@ -275,7 +276,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.9 · 28/12/2026';
+  var VERSAO_APP = '6.0 · 28/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -437,7 +438,7 @@
       if (sec.textos) { card.id = 'sec-' + sec.id; pintarTextos(card, sec.textos); }
       if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
-      if (sec.quadro) iniciarQuadro(card, s.admin);
+      if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -500,7 +501,21 @@
     };
     return b;
   }
-  function iniciarQuadro(card, admin) {
+  // Com o quadro fechado, o botão fica verde quando há mensagem nova da outra pessoa.
+  function pintarBotaoQuadro(q) {
+    var visto = 0, ultimo = q.itens.reduce(function (n, m) { return Math.max(n, m.id); }, 0);
+    try { visto = Number(localStorage.getItem('asf_quadro_visto')) || 0; } catch (e) {}
+    if (!q.fechado && !document.hidden && ultimo > visto) {
+      try { localStorage.setItem('asf_quadro_visto', String(ultimo)); } catch (e) {}
+    }
+    var novo = q.fechado && q.itens.some(function (m) { return m.id > visto && m.quem !== q.nome; });
+    q.botao.textContent = q.par + (q.fechado ? ' · OFF' : ' · ON');
+    q.botao.classList.toggle('ligado', !q.fechado);
+    q.botao.classList.toggle('novo', novo);
+    q.botao.setAttribute('aria-pressed', String(!q.fechado));
+    q.botao.title = novo ? 'Há uma mensagem nova' : '';
+  }
+  function iniciarQuadro(card, admin, nome) {
     var lista = el('div', 'quadro', 'A abrir o quadro…'), dica = el('div', 'contagem', 'Toque numa mensagem para a alterar ou apagar.'),
       area = el('textarea', 'quadro'), enviar = el('button', 'btn', 'Enviar'), info = el('div', 'contagem', '');
     var q = quadro = { lista: lista, area: area, enviar: enviar, info: info, itens: [], versao: -1, editar: null, ocupado: false, fechado: false };
@@ -517,12 +532,11 @@
     // Interruptor com as iniciais da outra pessoa: cada um abre ou esconde o quadro só no seu telemóvel.
     var botao = el('button', 'interruptor'), corpo = el('div'), par = admin ? 'L' : 'CA';
     botao.type = 'button';
+    q.botao = botao; q.par = par; q.nome = nome;
     var por = function (fechado) {
       q.fechado = fechado;
-      botao.textContent = par + (fechado ? ' · OFF' : ' · ON');
-      botao.classList.toggle('ligado', !fechado);
-      botao.setAttribute('aria-pressed', String(!fechado));
       corpo.classList.toggle('oculto', fechado);
+      pintarBotaoQuadro(q);
       lerQuadroServidor();
     };
     botao.onclick = function () {
@@ -615,12 +629,12 @@
   function lerQuadroServidor() {
     clearTimeout(quadroRelogio);
     var q = quadro;
-    if (!q || !token || q.fechado) return;
+    if (!q || !token) return;
     var outraVez = function () { if (q === quadro) { clearTimeout(quadroRelogio); quadroRelogio = setTimeout(lerQuadroServidor, 10000); } };
     if (document.hidden) return outraVez();
     pedirQuadro('lerQuadro', [token], function (res) {
       if (q !== quadro) return;
-      if (res.ok) mostrarQuadro(q, res); else q.info.textContent = res.erro;
+      if (res.ok) { mostrarQuadro(q, res); pintarBotaoQuadro(q); } else q.info.textContent = res.erro;
       outraVez();
     }, outraVez);
   }
