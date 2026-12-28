@@ -60,8 +60,8 @@
   .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
   textarea.quadro { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
   .interruptor { display:block; margin:0 0 10px auto; min-width:110px; padding:8px 16px; border:2px solid #cfd6e6; border-radius:999px; background:#eef0f4; color:#5b6472; font:inherit; font-weight:700; cursor:pointer; }
-  .interruptor.ligado { background:#1e8e4a; border-color:#1e8e4a; color:#fff; }
-  div.quadro { min-height:120px; padding:4px 12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; }
+  .interruptor.ligado { background:#354b97; border-color:#354b97; color:#fff; }
+  div.quadro { min-height:320px; padding:4px 12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; }
   .quadro .msg { padding:8px 0; border-bottom:1px solid #e6e9f2; }
   .quadro .msg:last-child { border-bottom:0; }
   .quadro .quem { color:#354b97; margin-right:2px; }
@@ -275,7 +275,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.7 · 28/12/2026';
+  var VERSAO_APP = '5.8 · 28/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -504,7 +504,7 @@
     var lista = el('div', 'quadro', 'A abrir o quadro…'), dica = el('div', 'contagem', 'Toque numa mensagem para a alterar ou apagar.'),
       area = el('textarea', 'quadro'), enviar = el('button', 'btn', 'Enviar'), info = el('div', 'contagem', '');
     var q = quadro = { lista: lista, area: area, enviar: enviar, info: info, itens: [], versao: -1, editar: null, ocupado: false, fechado: false };
-    area.maxLength = 500; area.rows = 3; area.placeholder = 'Escreva aqui…';
+    area.maxLength = 500; area.rows = 2; area.placeholder = 'Escreva aqui…';
     enviar.type = 'button';
     enviar.onclick = function () {
       var texto = area.value.trim();
