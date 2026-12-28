@@ -58,7 +58,20 @@
   .solLinhas .prox { font-size:12px; color:var(--cinza); display:flex; justify-content:space-between; }
   .contagem.fichas { margin-left:-12px; margin-right:-12px; white-space:nowrap; font-size:clamp(10px, 3.3vw, 13px); } /* uma só linha */
   .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
-  textarea.quadro { display:block; width:100%; box-sizing:border-box; min-height:190px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
+  textarea.quadro { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
+  div.quadro { min-height:120px; padding:4px 12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; }
+  .quadro .msg { padding:8px 0; border-bottom:1px solid #e6e9f2; }
+  .quadro .msg:last-child { border-bottom:0; }
+  .quadro .quem { color:#354b97; margin-right:2px; }
+  .quadro .texto { font-size:16px; line-height:1.4; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .quadro .vazio { padding:8px 0; color:var(--cinza); }
+  .quadro .toque { cursor:pointer; }
+  .quadro textarea.quadro { margin:4px 0; }
+  .quadro .quando { text-align:right; font-size:11px; color:var(--cinza); }
+  .quadro .acoes { display:flex; justify-content:flex-end; gap:8px; }
+  .quadro .acoes .mini:first-child { margin-right:auto; }
+  .quadro .mini { border:1px solid #cfd6e6; border-radius:8px; background:#fff; color:#354b97; font:inherit; font-size:14px; padding:7px 12px; }
+  .quadro .mini.forte { background:#354b97; border-color:#354b97; color:#fff; }
   .contagem { margin-top:6px; font-size:13px; line-height:1.4; text-align:center; color:var(--cinza); }
   .aniv { margin-top:8px; }
   .aniv ul { list-style:none; margin:0; padding:0; }
@@ -260,7 +273,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.5 · 28/12/2026';
+  var VERSAO_APP = '5.6 · 28/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -353,7 +366,7 @@
   }
 
   function sair() {
-    gravarQuadro(); quadro = null; clearTimeout(quadroTimer); clearTimeout(quadroRelogio);
+    quadro = null; clearTimeout(quadroRelogio);
     obrigatorio = false; $('pAtualLbl').textContent = 'Palavra-passe atual';
     if (token) google.script.run.terminarSessao(token);
     apagarLocal(); tokenNoEndereco(null); token = null; sessao = null; mostrar('login');
@@ -411,7 +424,6 @@
     pintarFaixa(s.faixa);
     pintarAvisos(s.avisos);
     $('ola').textContent = 'Olá, ' + s.nome + '.';
-    quadroNome = s.nome;
     $('bAdmin').classList.toggle('oculto', !s.admin);
     var c = $('seccoes'); c.innerHTML = '';
     var nHorario = 0;
@@ -469,65 +481,112 @@
     mostrar('inicio');
   }
 
-  // ---------- Quadro Branco: grava sozinho e mostra o que os outros escrevem ----------
-  var quadro = null, quadroTimer = null, quadroRelogio = null, quadroNome = '';
-  // Ao começar a escrever entra primeiro o nome de quem tem a sessão aberta.
-  function porNomeQuadro(q) {
-    if (!q.lido || !quadroNome) return;
-    var base = semNomeQuadro(q).replace(/\s+$/, '');
-    q.marca = (base ? '\n' : '') + quadroNome + ': ';
-    if ((base + q.marca).length >= 4000) { q.marca = ''; return; }
-    q.area.value = base + q.marca;
-    q.area.setSelectionRange(q.area.value.length, q.area.value.length);
-    q.area.scrollTop = q.area.scrollHeight;
-  }
-  // O nome sozinho, sem nada escrito à frente, não conta nem é guardado.
-  function semNomeQuadro(q) {
-    var v = q.area.value;
-    return q.marca && v.slice(-q.marca.length) === q.marca ? v.slice(0, -q.marca.length) : v;
-  }
-  function iniciarQuadro(card) {
-    var area = el('textarea', 'quadro'), info = el('div', 'contagem', 'A abrir o quadro…'), apagar = el('button', 'btn sec', 'Apagar o quadro');
-    area.maxLength = 4000; area.disabled = true; area.placeholder = 'Escreva aqui…';
-    apagar.type = 'button'; apagar.disabled = true;
-    card.appendChild(area); card.appendChild(info); card.appendChild(apagar);
-    var q = quadro = { area: area, info: info, apagar: apagar, versao: 0, gravado: '', aGravar: false, lido: false, marca: '' };
-    area.oninput = function () {
-      info.textContent = 'A escrever…';
-      clearTimeout(quadroTimer); quadroTimer = setTimeout(gravarQuadro, 1500);
-    };
-    // O pequeno atraso deixa o toque colocar o cursor antes de o levarmos para o fim.
-    area.onfocus = function () { setTimeout(function () { if (q === quadro && document.activeElement === area) porNomeQuadro(q); }, 50); };
-    area.onblur = function () { area.value = semNomeQuadro(q); q.marca = ''; gravarQuadro(); };
-    var certeza = null;
-    apagar.onclick = function () {
-      if (!certeza) { // dois toques, para não apagar sem querer
-        apagar.textContent = 'Tocar outra vez para apagar';
-        certeza = setTimeout(function () { certeza = null; apagar.textContent = 'Apagar o quadro'; }, 4000);
+  // ---------- Quadro Branco: mensagens que se podem alterar e apagar uma a uma ----------
+  var quadro = null, quadroRelogio = null;
+  // Botão que só faz a ação ao segundo toque, para não apagar sem querer.
+  function botaoApagar(classe, texto, aviso, feito) {
+    var b = el('button', classe, texto), certeza = null;
+    b.type = 'button';
+    b.onclick = function () {
+      if (!certeza) {
+        b.textContent = aviso;
+        certeza = setTimeout(function () { certeza = null; b.textContent = texto; }, 4000);
         return;
       }
-      clearTimeout(certeza); certeza = null; apagar.textContent = 'Apagar o quadro';
-      if (q !== quadro) return;
-      area.value = ''; q.marca = ''; gravarQuadro();
+      clearTimeout(certeza); certeza = null; b.textContent = texto;
+      feito();
     };
+    return b;
+  }
+  function iniciarQuadro(card) {
+    var lista = el('div', 'quadro', 'A abrir o quadro…'), dica = el('div', 'contagem', 'Toque numa mensagem para a alterar ou apagar.'),
+      area = el('textarea', 'quadro'), enviar = el('button', 'btn', 'Enviar'), info = el('div', 'contagem', '');
+    var q = quadro = { lista: lista, area: area, enviar: enviar, info: info, itens: [], versao: -1, editar: null, ocupado: false };
+    area.maxLength = 500; area.rows = 3; area.placeholder = 'Escreva aqui…';
+    enviar.type = 'button';
+    enviar.onclick = function () {
+      var texto = area.value.trim();
+      if (!texto) { area.focus(); return; }
+      mudarNoQuadro('juntar', null, texto, function () { area.value = ''; });
+    };
+    var limpar = botaoApagar('btn sec', 'Apagar tudo', 'Tocar outra vez para apagar tudo', function () {
+      mudarNoQuadro('limpar', null, '', function () { q.editar = null; });
+    });
+    [lista, dica, area, enviar, info, limpar].forEach(function (x) { card.appendChild(x); });
     lerQuadroServidor();
   }
-  // Sem alert(): se a ligação falhar, fica escrito por baixo e volta a tentar.
+  // A mensagem tocada passa a caixa de texto, no mesmo sítio.
+  function editorQuadro(q, m) {
+    var caixa = el('div', 'msg'), area = el('textarea', 'quadro'), botoes = el('div', 'acoes'),
+      cancelar = el('button', 'mini', 'Cancelar'), guardar = el('button', 'mini forte', 'Guardar');
+    area.maxLength = 500; area.rows = 3; area.value = m.texto;
+    cancelar.type = 'button'; guardar.type = 'button';
+    var fechar = function () { q.editar = null; desenharQuadro(q); };
+    cancelar.onclick = function () { q.info.textContent = ''; fechar(); };
+    guardar.onclick = function () {
+      var texto = area.value.trim();
+      // Apagar o texto todo e guardar é o mesmo que apagar a mensagem.
+      mudarNoQuadro(texto ? 'alterar' : 'apagar', m.id, texto, function () { q.editar = null; });
+    };
+    botoes.appendChild(botaoApagar('mini', 'Apagar mensagem', 'Confirmar', function () {
+      mudarNoQuadro('apagar', m.id, '', function () { q.editar = null; });
+    }));
+    botoes.appendChild(cancelar); botoes.appendChild(guardar);
+    caixa.appendChild(el('b', 'quem', iniciais(m.quem)));
+    caixa.appendChild(area); caixa.appendChild(botoes);
+    return caixa;
+  }
+  function desenharQuadro(q) {
+    q.lista.textContent = '';
+    if (!q.itens.length) q.lista.appendChild(el('div', 'vazio', 'O quadro está em branco.'));
+    q.itens.forEach(function (m) {
+      if (m.id === q.editar) { q.lista.appendChild(editorQuadro(q, m)); return; }
+      var linha = el('div', 'msg toque'), texto = el('div', 'texto'), quem = el('b', 'quem', iniciais(m.quem));
+      quem.title = m.quem;
+      texto.appendChild(quem); texto.appendChild(document.createTextNode(' ' + m.texto));
+      linha.appendChild(texto);
+      linha.appendChild(el('div', 'quando', m.quando || ''));
+      linha.onclick = function () {
+        if (q.editar !== null) return; // uma de cada vez, para não perder o que se está a corrigir
+        q.editar = m.id; desenharQuadro(q);
+        var a = q.lista.querySelector('textarea');
+        a.focus(); a.setSelectionRange(a.value.length, a.value.length);
+      };
+      q.lista.appendChild(linha);
+    });
+  }
+  // Só as iniciais, para ocupar menos espaço: "Carlos Abreu" fica "CA".
+  function iniciais(nome) {
+    return String(nome || '').trim().split(/\s+/).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
+  }
+  // Enquanto se corrige uma mensagem, o ecrã não se mexe.
+  function mostrarQuadro(q, res) {
+    if (q.editar !== null || res.versao === q.versao) return;
+    q.versao = res.versao; q.itens = res.itens;
+    desenharQuadro(q);
+  }
+  // Sem alert(): se a ligação falhar, fica escrito por baixo.
   function pedirQuadro(fn, args, ok, falha) {
     google.script.run.withSuccessHandler(function (res) {
       if (res && res.ok === false && res.erro === 'SESSAO') return expirou();
       ok(res);
     }).withFailureHandler(falha)[fn].apply(null, args);
   }
-  function quadroEmUso(q) { return q === quadro && token && document.body.contains(q.area); }
-  function mostrarQuadro(q, res) {
-    q.versao = res.versao; q.gravado = res.texto; q.lido = true;
-    if (semNomeQuadro(q) !== res.texto) {
-      q.area.value = res.texto; q.marca = '';
-      if (document.activeElement === q.area) porNomeQuadro(q);
-    }
-    q.area.disabled = false; q.apagar.disabled = false;
-    q.info.textContent = res.quando ? 'Última alteração: ' + res.quem + ', ' + res.quando : '';
+  function mudarNoQuadro(acao, id, texto, feito) {
+    var q = quadro;
+    if (!q || !token || q.ocupado) return;
+    q.ocupado = true; q.enviar.disabled = true; q.info.textContent = 'A guardar…';
+    var livre = function () { q.ocupado = false; q.enviar.disabled = false; };
+    pedirQuadro('mudarQuadro', [token, acao, id, texto], function (res) {
+      livre();
+      if (q !== quadro) return;
+      if (!res.ok) { q.info.textContent = res.erro; return; }
+      q.info.textContent = '';
+      feito(); q.versao = res.versao; q.itens = res.itens; desenharQuadro(q);
+    }, function () {
+      livre();
+      q.info.textContent = 'Sem ligação: não ficou guardado. Tente outra vez.';
+    });
   }
   function lerQuadroServidor() {
     clearTimeout(quadroRelogio);
@@ -536,46 +595,13 @@
     var outraVez = function () { if (q === quadro) { clearTimeout(quadroRelogio); quadroRelogio = setTimeout(lerQuadroServidor, 10000); } };
     if (document.hidden) return outraVez();
     pedirQuadro('lerQuadro', [token], function (res) {
-      if (!quadroEmUso(q)) return;
-      if (!res.ok) q.info.textContent = res.erro;
-      // Não mexe no que está a ser escrito e ainda não foi gravado.
-      else if (!q.lido || (!q.aGravar && semNomeQuadro(q) === q.gravado)) mostrarQuadro(q, res);
+      if (q !== quadro) return;
+      if (res.ok) mostrarQuadro(q, res); else q.info.textContent = res.erro;
       outraVez();
-    }, function () { if (q === quadro) q.info.textContent = 'Sem ligação. Vou tentar outra vez.'; outraVez(); });
-  }
-  function gravarQuadro() {
-    clearTimeout(quadroTimer);
-    var q = quadro;
-    if (!q || !token || !q.lido || q.aGravar || semNomeQuadro(q) === q.gravado) return;
-    var enviado = semNomeQuadro(q), base = q.gravado;
-    q.aGravar = true; q.info.textContent = 'A guardar…';
-    pedirQuadro('guardarQuadro', [token, enviado, q.versao], function (res) {
-      q.aGravar = false;
-      if (q !== quadro) return;
-      if (!res.ok) { q.info.textContent = res.erro; return; }
-      q.versao = res.versao; q.gravado = res.texto;
-      if (res.conflito) {
-        // Escreveram os dois ao mesmo tempo: ficam os dois textos, nada se perde.
-        var meu = semNomeQuadro(q);
-        if (base && meu.indexOf(base) === 0) {
-          meu = meu.slice(base.length).replace(/^\s+/, '');
-          if (meu && meu.indexOf(quadroNome + ': ') !== 0) meu = quadroNome + ': ' + meu;
-        }
-        q.area.value = !res.texto || res.texto === meu ? meu : !meu ? res.texto : res.texto + '\n' + meu;
-        q.marca = '';
-      }
-      if (semNomeQuadro(q) !== q.gravado) { quadroTimer = setTimeout(gravarQuadro, res.conflito ? 0 : 1500); return; }
-      q.info.textContent = 'Guardado. Última alteração: ' + res.quem + ', ' + res.quando;
-    }, function () {
-      q.aGravar = false;
-      if (q !== quadro) return;
-      q.info.textContent = 'Sem ligação: ainda não ficou guardado. Vou tentar outra vez.';
-      quadroTimer = setTimeout(gravarQuadro, 8000);
-    });
+    }, outraVez);
   }
   document.addEventListener('visibilitychange', function () {
-    if (!quadro) return;
-    if (document.hidden) gravarQuadro(); else lerQuadroServidor();
+    if (quadro && !document.hidden) lerQuadroServidor();
   });
 
   // ---------- MX: importação de turnos (confirmação, pedido e estado) ----------
