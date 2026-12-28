@@ -275,7 +275,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '5.8 · 28/12/2026';
+  var VERSAO_APP = '5.9 · 28/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -552,7 +552,7 @@
       mudarNoQuadro('apagar', m.id, '', function () { q.editar = null; });
     }));
     botoes.appendChild(cancelar); botoes.appendChild(guardar);
-    caixa.appendChild(el('b', 'quem', iniciais(m.quem)));
+    caixa.appendChild(el('b', 'quem', assinatura(m)));
     caixa.appendChild(area); caixa.appendChild(botoes);
     return caixa;
   }
@@ -561,8 +561,8 @@
     if (!q.itens.length) q.lista.appendChild(el('div', 'vazio', 'O quadro está em branco.'));
     q.itens.forEach(function (m) {
       if (m.id === q.editar) { q.lista.appendChild(editorQuadro(q, m)); return; }
-      var linha = el('div', 'msg toque'), texto = el('div', 'texto'), quem = el('b', 'quem', iniciais(m.quem));
-      quem.title = m.quem;
+      var linha = el('div', 'msg toque'), texto = el('div', 'texto'), quem = el('b', 'quem', assinatura(m));
+      quem.title = m.alterou ? m.quem + ', alterada por ' + m.alterou : m.quem;
       texto.appendChild(quem); texto.appendChild(document.createTextNode(' ' + m.texto));
       linha.appendChild(texto);
       linha.appendChild(el('div', 'quando', m.quando || ''));
@@ -578,6 +578,10 @@
   // Só as iniciais, para ocupar menos espaço: "Carlos Abreu" fica "CA".
   function iniciais(nome) {
     return String(nome || '').trim().split(/\s+/).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
+  }
+  // Quem escreveu e, se foi outra pessoa a alterar, também essa: "CA, L".
+  function assinatura(m) {
+    return iniciais(m.quem) + (m.alterou ? ', ' + iniciais(m.alterou) : '');
   }
   // Enquanto se corrige uma mensagem, o ecrã não se mexe.
   function mostrarQuadro(q, res) {
