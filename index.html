@@ -235,6 +235,15 @@
   </div>
 </div>
 
+<div id="mStock" class="modal oculto" onclick="if(event.target===this)this.classList.add('oculto')">
+  <div class="cartao">
+    <h2>🖨️ Imprimir Stock?</h2>
+    <p>O computador do posto tem de estar ligado e desbloqueado, com o MX aberto.</p>
+    <button class="btn" onclick="confirmarStock()">Sim, imprimir</button>
+    <button class="btn sec" onclick="$('mStock').classList.add('oculto')">Cancelar</button>
+  </div>
+</div>
+
 <div id="mImprimir" class="modal oculto" onclick="if(event.target===this)fecharImprimir()">
   <div class="cartao">
     <h2 id="mTitulo">🖨️ Imprimir?</h2>
@@ -276,7 +285,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.1 · 29/12/2026';
+  var VERSAO_APP = '6.2 · 29/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -439,6 +448,7 @@
       if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
       if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
+      var fimZona = []; // "Ligar o computador" fica depois de todos os botões da zona
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -455,12 +465,13 @@
           var rst = el('button', 'btn sec oculto', 'Reset');
           rst.onclick = function () { resetarMX(); };
           card.appendChild(rst);
-          iniciarMX(a, infoMx, b.titulo, rst); card.appendChild(lig); a = codMx;
-        } else if (b.preparar) {
+          iniciarMX(a, infoMx, b.titulo, rst); fimZona.push(lig, codMx); return;
+        } else if (b.mxStock) {
           a = el('button', 'btn', b.titulo);
-          var nota = el('div', 'contagem');
-          a.onclick = function () { nota.textContent = 'Em preparação'; };
-          card.appendChild(a); a = nota;
+          a.disabled = true;
+          a.onclick = function () { $('mStock').classList.remove('oculto'); };
+          card.insertBefore(a, mx.info); // o estado e o Reset ficam por baixo dos dois botões
+          mx.stock = a; mx.tituloStock = b.titulo; return;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
@@ -484,6 +495,7 @@
           card.appendChild(cont); pintarContagem(cont);
         }
       });
+      fimZona.forEach(function (x) { card.appendChild(x); });
       c.appendChild(card);
     });
     mostrar('inicio');
@@ -674,14 +686,20 @@
     mx.info.classList.remove('erroMx');
     mx.reset.disabled = false;
     mx.reset.classList.toggle('oculto', !(res.ok && res.pedido && res.pedido.ativo)); // só enquanto espera
+    if (mx.stock) { mx.stock.disabled = false; mx.stock.textContent = mx.tituloStock; }
     if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
     var p = res.pedido;
     var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por ligar. ') : '';
     mx.botao.disabled = !!(p && p.ativo);
+    var stock = !!(p && p.tipo === 'stock');
+    if (mx.stock) mx.stock.disabled = mx.botao.disabled;
     mx.botao.textContent = '';
     if (p && p.ativo) {
-      mx.botao.appendChild(aEsperar('A importar…', true));
-      mx.info.textContent = (p.auto ? 'Importação automática das 7:30, iniciada às ' : 'Pedido às ') + p.pedido + '. Pode usar o resto da app.';
+      if (stock && mx.stock) {
+        mx.botao.textContent = mx.titulo;
+        mx.stock.textContent = ''; mx.stock.appendChild(aEsperar('A imprimir…', true));
+      } else mx.botao.appendChild(aEsperar('A importar…', true));
+      mx.info.textContent = (p.auto ? 'Importação automática das 7:30, iniciada às ' : (stock ? 'Impressão do stock pedida às ' : 'Importação pedida às ')) + p.pedido + '. Pode usar o resto da app.';
       mxTimer = setTimeout(consultarMX, 15000);
       return;
     }
@@ -690,7 +708,7 @@
     if (!p) return;
     var titulos = { 'CANCELADO': '⏹️ Processo cancelado', 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
     mx.info.classList.toggle('erroMx', p.estado !== 'CONCLUIDO' && p.estado !== 'CANCELADO');
-    mx.info.textContent = pc + (p.auto ? 'Automático das 7:30: ' : '') + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    mx.info.textContent = pc + (p.auto ? 'Automático das 7:30: ' : (stock ? 'Stock: ' : 'Importação: ')) + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
   }
   function resetarMX() {
     if (!mx) return;
@@ -704,12 +722,14 @@
       destino.textContent = res.ok ? 'Escreva no programa do computador (vale 10 minutos): ' + res.codigo : res.erro;
     });
   }
-  function confirmarMX() {
-    $('mMx').classList.add('oculto');
+  function confirmarMX() { $('mMx').classList.add('oculto'); enviarMX('importar'); }
+  function confirmarStock() { $('mStock').classList.add('oculto'); enviarMX('stock'); }
+  function enviarMX(tipo) {
     if (!mx) return;
     mx.botao.disabled = true;
+    if (mx.stock) mx.stock.disabled = true;
     var este = mx;
-    chamar('pedirMX', [token], function (res) { if (este === mx) pintarMX(res); });
+    chamar('pedirMX', [token, tipo], function (res) { if (este === mx) pintarMX(res); });
   }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && mx && document.body.contains(mx.botao)) consultarMX();
