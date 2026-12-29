@@ -210,6 +210,11 @@
       <button class="btn">Criar utilizador</button>
       <div class="erro" id="nErro"></div><div class="ok" id="nOk"></div>
     </form>
+    <div class="cartao">
+      <h2>💻 Computador do posto</h2>
+      <button class="btn sec" onclick="pedirCodigoMX($('codMx'))">Emparelhar o PC</button>
+      <div class="contagem" id="codMx"></div>
+    </div>
     <button class="btn sec" onclick="mostrar('inicio')">← Voltar</button>
   </section>
   <!-- VER DOCUMENTO -->
@@ -238,7 +243,7 @@
 <div id="mStock" class="modal oculto" onclick="if(event.target===this)this.classList.add('oculto')">
   <div class="cartao">
     <h2>🖨️ Imprimir Stock?</h2>
-    <p>O computador do posto tem de estar ligado e desbloqueado, com o MX aberto.</p>
+    <p>O stock é impresso na impressora Brother. O computador do posto tem de estar ligado e desbloqueado, com o MX aberto.</p>
     <button class="btn" onclick="confirmarStock()">Sim, imprimir</button>
     <button class="btn sec" onclick="$('mStock').classList.add('oculto')">Cancelar</button>
   </div>
@@ -285,7 +290,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.2 · 29/12/2026';
+  var VERSAO_APP = '6.3 · 29/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -448,7 +453,6 @@
       if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
       if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
-      var fimZona = []; // "Ligar o computador" fica depois de todos os botões da zona
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -460,12 +464,10 @@
           a.onclick = function () { $('mMx').classList.remove('oculto'); };
           var infoMx = el('div', 'contagem');
           card.appendChild(a); card.appendChild(infoMx);
-          var lig = el('button', 'btn sec', 'Ligar o computador'), codMx = el('div', 'contagem');
-          lig.onclick = function () { pedirCodigoMX(codMx); };
           var rst = el('button', 'btn sec oculto', 'Reset');
           rst.onclick = function () { resetarMX(); };
           card.appendChild(rst);
-          iniciarMX(a, infoMx, b.titulo, rst); fimZona.push(lig, codMx); return;
+          iniciarMX(a, infoMx, b.titulo, rst); return;
         } else if (b.mxStock) {
           a = el('button', 'btn', b.titulo);
           a.disabled = true;
@@ -495,7 +497,6 @@
           card.appendChild(cont); pintarContagem(cont);
         }
       });
-      fimZona.forEach(function (x) { card.appendChild(x); });
       c.appendChild(card);
     });
     mostrar('inicio');
@@ -689,7 +690,7 @@
     if (mx.stock) { mx.stock.disabled = false; mx.stock.textContent = mx.tituloStock; }
     if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
     var p = res.pedido;
-    var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por ligar. ') : '';
+    var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por emparelhar (ver Administração). ') : '';
     mx.botao.disabled = !!(p && p.ativo);
     var stock = !!(p && p.tipo === 'stock');
     if (mx.stock) mx.stock.disabled = mx.botao.disabled;
@@ -699,7 +700,7 @@
         mx.botao.textContent = mx.titulo;
         mx.stock.textContent = ''; mx.stock.appendChild(aEsperar('A imprimir…', true));
       } else mx.botao.appendChild(aEsperar('A importar…', true));
-      mx.info.textContent = (p.auto ? 'Importação automática das 7:30, iniciada às ' : (stock ? 'Impressão do stock pedida às ' : 'Importação pedida às ')) + p.pedido + '. Pode usar o resto da app.';
+      mx.info.textContent = (p.auto ? (stock ? 'Impressão automática do stock, iniciada às ' : 'Importação automática das 7:30, iniciada às ') : (stock ? 'Impressão do stock pedida às ' : 'Importação pedida às ')) + p.pedido + '. Pode usar o resto da app.';
       mxTimer = setTimeout(consultarMX, 15000);
       return;
     }
@@ -708,7 +709,7 @@
     if (!p) return;
     var titulos = { 'CANCELADO': '⏹️ Processo cancelado', 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
     mx.info.classList.toggle('erroMx', p.estado !== 'CONCLUIDO' && p.estado !== 'CANCELADO');
-    mx.info.textContent = pc + (p.auto ? 'Automático das 7:30: ' : (stock ? 'Stock: ' : 'Importação: ')) + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    mx.info.textContent = pc + (p.auto ? (stock ? 'Automático de terça, stock: ' : 'Automático das 7:30: ') : (stock ? 'Stock: ' : 'Importação: ')) + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
   }
   function resetarMX() {
     if (!mx) return;
