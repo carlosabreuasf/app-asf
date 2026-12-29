@@ -290,7 +290,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.3 · 29/12/2026';
+  var VERSAO_APP = '6.4 · 29/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -472,8 +472,9 @@
           a = el('button', 'btn', b.titulo);
           a.disabled = true;
           a.onclick = function () { $('mStock').classList.remove('oculto'); };
-          card.insertBefore(a, mx.info); // o estado e o Reset ficam por baixo dos dois botões
-          mx.stock = a; mx.tituloStock = b.titulo; return;
+          card.appendChild(a); // cada botão tem a sua mensagem por baixo
+          mx.stock = a; mx.tituloStock = b.titulo; mx.infoStock = el('div', 'contagem');
+          card.appendChild(mx.infoStock); return;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
@@ -681,35 +682,40 @@
       .withFailureHandler(function () { if (este === mx) mxTimer = setTimeout(consultarMX, 15000); })
       .estadoMX(token);
   }
-  function pintarMX(res) {
+  // tipo: o botão onde se mostra um erro do servidor.
+  function pintarMX(res, tipo) {
     clearTimeout(mxTimer);
-    mx.info.innerHTML = '';
-    mx.info.classList.remove('erroMx');
+    var linhas = [{ tipo: 'importar', botao: mx.botao, info: mx.info, titulo: mx.titulo }];
+    if (mx.stock) linhas.push({ tipo: 'stock', botao: mx.stock, info: mx.infoStock, titulo: mx.tituloStock });
+    linhas.forEach(function (l) { l.info.innerHTML = ''; l.info.classList.remove('erroMx'); });
     mx.reset.disabled = false;
-    mx.reset.classList.toggle('oculto', !(res.ok && res.pedido && res.pedido.ativo)); // só enquanto espera
-    if (mx.stock) { mx.stock.disabled = false; mx.stock.textContent = mx.tituloStock; }
-    if (!res.ok) { mx.botao.disabled = false; mx.botao.textContent = mx.titulo; mx.info.textContent = res.erro; return; }
-    var p = res.pedido;
-    var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por emparelhar (ver Administração). ') : '';
-    mx.botao.disabled = !!(p && p.ativo);
-    var stock = !!(p && p.tipo === 'stock');
-    if (mx.stock) mx.stock.disabled = mx.botao.disabled;
-    mx.botao.textContent = '';
-    if (p && p.ativo) {
-      if (stock && mx.stock) {
-        mx.botao.textContent = mx.titulo;
-        mx.stock.textContent = ''; mx.stock.appendChild(aEsperar('A imprimir…', true));
-      } else mx.botao.appendChild(aEsperar('A importar…', true));
-      mx.info.textContent = (p.auto ? (stock ? 'Impressão automática do stock, iniciada às ' : 'Importação automática das 7:30, iniciada às ') : (stock ? 'Impressão do stock pedida às ' : 'Importação pedida às ')) + p.pedido + '. Pode usar o resto da app.';
-      mxTimer = setTimeout(consultarMX, 15000);
+    var ativo = res.ok && res.pedido && res.pedido.ativo ? res.pedido : null;
+    mx.reset.classList.toggle('oculto', !ativo); // só enquanto espera
+    if (!res.ok) {
+      linhas.forEach(function (l) { l.botao.disabled = false; l.botao.textContent = l.titulo; });
+      (tipo === 'stock' && mx.infoStock ? mx.infoStock : mx.info).textContent = res.erro;
       return;
     }
-    mx.botao.textContent = mx.titulo;
-    mx.info.textContent = pc;
-    if (!p) return;
     var titulos = { 'CANCELADO': '⏹️ Processo cancelado', 'CONCLUIDO': '✅ Processo terminado', 'ERRO': '⚠️ O processo deu erro' };
-    mx.info.classList.toggle('erroMx', p.estado !== 'CONCLUIDO' && p.estado !== 'CANCELADO');
-    mx.info.textContent = pc + (p.auto ? (stock ? 'Automático de terça, stock: ' : 'Automático das 7:30: ') : (stock ? 'Stock: ' : 'Importação: ')) + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    var pc = res.pc && !res.pc.ativo ? (res.pc.ligado ? 'Computador do posto sem contacto. ' : 'Computador do posto por emparelhar (ver Administração). ') : '';
+    linhas.forEach(function (l) {
+      var p = res.pedidos[l.tipo], stock = l.tipo === 'stock';
+      var aviso = stock ? '' : pc; // o estado do computador aparece uma vez, no primeiro
+      l.botao.disabled = !!ativo;
+      l.botao.textContent = l.titulo;
+      l.info.textContent = aviso;
+      if (!p) return;
+      if (p.ativo) {
+        l.botao.textContent = '';
+        l.botao.appendChild(aEsperar(stock ? 'A imprimir…' : 'A importar…', true));
+        l.info.textContent = (p.auto ? (stock ? 'Impressão automática do stock, iniciada às ' : 'Importação automática das 7:30, iniciada às ') : (stock ? 'Impressão do stock pedida às ' : 'Importação pedida às ')) + p.pedido + '. Pode usar o resto da app.';
+        l.info.parentNode.insertBefore(mx.reset, l.info.nextSibling); // o Reset fica junto ao pedido em curso
+        return;
+      }
+      l.info.classList.toggle('erroMx', p.estado !== 'CONCLUIDO' && p.estado !== 'CANCELADO');
+      l.info.textContent = aviso + (p.auto ? (stock ? 'Automático de terça: ' : 'Automático das 7:30: ') : '') + (titulos[p.estado] || '⚠️ Sem resposta') + (p.fim ? ' (' + p.fim + ')' : '') + (p.mensagem ? ': ' + p.mensagem : '');
+    });
+    if (ativo) mxTimer = setTimeout(consultarMX, 15000);
   }
   function resetarMX() {
     if (!mx) return;
@@ -730,7 +736,7 @@
     mx.botao.disabled = true;
     if (mx.stock) mx.stock.disabled = true;
     var este = mx;
-    chamar('pedirMX', [token, tipo], function (res) { if (este === mx) pintarMX(res); });
+    chamar('pedirMX', [token, tipo], function (res) { if (este === mx) pintarMX(res, tipo); });
   }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && mx && document.body.contains(mx.botao)) consultarMX();
