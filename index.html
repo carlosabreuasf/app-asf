@@ -276,7 +276,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.0 · 28/12/2026';
+  var VERSAO_APP = '6.1 · 29/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -456,6 +456,11 @@
           rst.onclick = function () { resetarMX(); };
           card.appendChild(rst);
           iniciarMX(a, infoMx, b.titulo, rst); card.appendChild(lig); a = codMx;
+        } else if (b.preparar) {
+          a = el('button', 'btn', b.titulo);
+          var nota = el('div', 'contagem');
+          a.onclick = function () { nota.textContent = 'Em preparação'; };
+          card.appendChild(a); a = nota;
         } else if (b.ver) {
           a = el('button', 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
