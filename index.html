@@ -309,7 +309,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.8 · 31/12/2026';
+  var VERSAO_APP = '6.9 · 31/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -715,7 +715,7 @@
         linha.appendChild(marca);
         var uteis = isos.filter(diaUtil).length;
         linha.appendChild(document.createTextNode(' ' + gente[u].nome + ': ' + periodos.join(', ')));
-        linha.appendChild(el('strong', null, ' · ' + uteis + (uteis === 1 ? ' dia útil' : ' dias úteis') + (isos.length > uteis ? ' (' + isos.length + ' no total)' : '')));
+        linha.appendChild(el('strong', null, ' · ' + uteis + ' de 22 dias úteis' + (uteis > 22 ? ' ⚠️' : '') + (isos.length > uteis ? ' (' + isos.length + ' no total)' : '')));
         lista.appendChild(linha); temFerias = true;
       });
       if (!temFerias) lista.appendChild(el('div', 'contagem', 'Ainda ninguém marcou férias em ' + ano + '.'));
