@@ -304,7 +304,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.5 · 31/12/2026';
+  var VERSAO_APP = '6.6 · 31/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -467,7 +467,7 @@
       if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
       if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
-      if (sec.ferias) iniciarFerias(card);
+      if (sec.ferias) iniciarFerias(card, s.admin);
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -553,7 +553,7 @@
     a.href = 'https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475'; a.target = '_blank'; a.rel = 'noopener noreferrer';
     caixa.appendChild(a);
   }
-  function iniciarFerias(card) {
+  function iniciarFerias(card, admin) {
     var abrirB = el('button', 'btn', 'Ver calendário de férias'), caixa = el('div', 'ferias oculto');
     card.appendChild(abrirB); card.appendChild(caixa);
     var regrasB = el('button', 'btn sec', '📖 Regras das férias (lei)'), regras = el('div', 'ferRegras oculto');
@@ -561,7 +561,7 @@
       if (!regras.firstChild) pintarRegras(regras);
       regras.classList.toggle('oculto');
     };
-    card.appendChild(regrasB); card.appendChild(regras);
+    if (admin) { card.appendChild(regrasB); card.appendChild(regras); } // 31/12: regras só para o administrador
     var dados = null, ano, mes, de = null, ate = null, aGravar = false, quem = null;
     var dd = function (n) { return (n < 10 ? '0' : '') + n; };
     var curta = function (iso) { return Number(iso.slice(8)) + '/' + Number(iso.slice(5, 7)); };
@@ -594,7 +594,8 @@
     }
     function tocar(iso) {
       if (aGravar) return;
-      if (!de || ate !== de || iso === de) { de = ate = iso; }  // 1.º toque: um dia
+      if (de && (iso === de || iso === ate || (iso > de && iso < ate))) { de = ate = null; } // tocar num dia escolhido anula
+      else if (!de || ate !== de) { de = ate = iso; }          // 1.º toque: um dia
       else if (iso > de) ate = iso;                             // 2.º toque: até este dia
       else { ate = de; de = iso; }
       pintar();
@@ -699,7 +700,7 @@
 
       if (dados.admin) {
         var anoFecho = ano;
-        var fechoB = botaoApagar('btn sec', (encerrado ? '✅ Reabrir as marcações de ' : '⛔ Encerrar as marcações de ') + anoFecho, 'Tocar outra vez para confirmar', function () {
+        var fechoB = botaoApagar('btn sec', (encerrado ? '✅ Reabrir ' : '⛔ Encerrar ') + anoFecho, 'Tocar outra vez para confirmar', function () {
           aGravar = true; fechoB.disabled = true;
           chamar('encerrarFerias', [token, anoFecho, !encerrado], function (res) {
             aGravar = false;
