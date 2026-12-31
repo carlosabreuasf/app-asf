@@ -309,7 +309,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.7 · 31/12/2026';
+  var VERSAO_APP = '6.8 · 31/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -665,7 +665,7 @@
 
       var acoes = el('div', 'ferAcoes');
       var encerrado = dados.anosFechados.indexOf(ano) >= 0, alvo = quem || dados.eu;
-      if (encerrado) acoes.appendChild(el('p', 'contagem', '⛔ Calendário ' + ano + ' fechado. ' + (dados.admin ? 'Só o administrador altera.' : 'Para alterar, fale com o administrador.')));
+      if (encerrado) acoes.appendChild(el('p', 'contagem', '🔒 Calendário ' + ano + ' fechado. ' + (dados.admin ? 'Só o administrador altera.' : 'Para alterar, fale com o administrador.')));
       if (espera) acoes.appendChild(aEsperar(espera));
       else if (encerrado && !dados.admin) { /* só consulta */ }
       else if (!de) acoes.appendChild(el('p', 'contagem', 'Toque no primeiro dia e depois no último.'));
@@ -723,7 +723,7 @@
 
       if (dados.admin) {
         var anoFecho = ano;
-        var fechoB = botaoApagar('btn sec', (encerrado ? '✅ Reabrir calendário ' : '⛔ Fechar calendário ') + anoFecho, 'Tocar outra vez para confirmar', function () {
+        var fechoB = botaoApagar('btn sec', (encerrado ? '✅ Reabrir calendário ' : '🔒 Fechar calendário ') + anoFecho, 'Tocar outra vez para confirmar', function () {
           aGravar = true; fechoB.disabled = true;
           chamar('encerrarFerias', [token, anoFecho, !encerrado], function (res) {
             aGravar = false;
