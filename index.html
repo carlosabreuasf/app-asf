@@ -57,6 +57,20 @@
   .solLinhas .lua .ic { font-size:24px; line-height:1; }
   .solLinhas .prox { font-size:12px; color:var(--cinza); display:flex; justify-content:space-between; }
   .contagem.fichas { margin-left:-12px; margin-right:-12px; white-space:nowrap; font-size:clamp(10px, 3.3vw, 13px); } /* uma só linha */
+  .ferBarra { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .ferBarra .btn.pequeno { margin:0; }
+  .ferGrelha { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-top:8px; }
+  .ferSemana { text-align:center; font-size:12px; color:var(--cinza); }
+  .ferDia { min-width:0; min-height:46px; padding:3px 1px; border:2px solid transparent; border-radius:8px; background:#f3f5f9; color:var(--texto); font:inherit; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .ferDia.fechado { background:repeating-linear-gradient(45deg,#e3e5ea,#e3e5ea 5px,#f3f5f9 5px,#f3f5f9 10px); color:var(--cinza); }
+  .ferDia.hoje { font-weight:800; border-color:#f2c747; }
+  .ferDia.escolhido, .ferDia.fechado.escolhido { border-color:#354b97; background:#dbe2f6; }
+  .ferQuem { display:flex; flex-wrap:wrap; justify-content:center; gap:1px; }
+  .ferQuem i, .ferLista i { font-style:normal; font-weight:700; color:#fff; border-radius:4px; font-size:10px; padding:0 3px; line-height:1.5; }
+  .ferLista { margin-top:10px; font-size:14px; line-height:1.8; }
+  .ferRegras { margin-top:10px; font-size:14px; line-height:1.45; }
+  .ferRegras ul { margin:4px 0 12px; padding-left:18px; }
+  .ferRegras li { margin-bottom:4px; }
   .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
   textarea.quadro { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
   .interruptor { display:block; margin:0 0 10px auto; min-width:110px; padding:8px 16px; border:2px solid #cfd6e6; border-radius:999px; background:#eef0f4; color:#5b6472; font:inherit; font-weight:700; cursor:pointer; }
@@ -290,7 +304,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.4 · 29/12/2026';
+  var VERSAO_APP = '6.5 · 31/12/2026';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -453,6 +467,7 @@
       if (sec.meteo) { card.id = 'sec-' + sec.id; pintarMeteo(card, sec.meteo); }
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
       if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
+      if (sec.ferias) iniciarFerias(card);
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -501,6 +516,209 @@
       c.appendChild(card);
     });
     mostrar('inicio');
+  }
+
+  // ---------- Férias: calendário partilhado ----------
+  var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  var CORES_FERIAS = ['#354b97', '#c65d3b', '#1e8e4a', '#8e44ad', '#0b7f8c', '#b8860b', '#c2185b', '#5d4037'];
+  // Resumo do Código do Trabalho (arts. 237.º a 246.º), consultado a 31/12/2026.
+  var REGRAS_FERIAS = [
+    ['Quantos dias', ['Pelo menos 22 dias úteis pagos por ano, que se vencem a 1 de janeiro (arts. 237.º e 238.º).',
+      'Contam de segunda a sexta, sem feriados. Se a folga calhar em dia de semana, contam no lugar dela sábados e domingos que não sejam feriado (art. 238.º).',
+      'Não se trocam por dinheiro. Só se pode prescindir dos dias acima de 20, mantendo o pagamento (arts. 237.º e 238.º).']],
+    ['No ano de entrada', ['2 dias úteis por cada mês de contrato, até 20, a gozar depois de 6 meses. Se o ano acabar antes, até 30 de junho do ano seguinte (art. 239.º).',
+      'Contrato com menos de 6 meses: 2 dias úteis por mês completo, em regra antes de o contrato acabar (art. 239.º).']],
+    ['Quando se gozam', ['No próprio ano. Até 30 de abril do ano seguinte se houver acordo, ou para as gozar com familiar que viva no estrangeiro (art. 240.º).']],
+    ['Quem marca', ['Marcam-se por acordo entre a empresa e o trabalhador (art. 241.º).',
+      'Sem acordo, marca a empresa, sem começar num dia de folga semanal. Nas empresas com 10 ou mais trabalhadores, em regra só entre 1 de maio e 31 de outubro (art. 241.º).',
+      'Podem ser divididas por acordo, com pelo menos 10 dias úteis seguidos (art. 241.º).',
+      'Os dias mais procurados devem rodar entre todos, olhando aos 2 anos anteriores (art. 241.º).',
+      'Cônjuges ou unidos de facto na mesma empresa têm direito a férias na mesma altura, salvo prejuízo grave (art. 241.º).']],
+    ['Mapa de férias', ['A empresa faz o mapa até 15 de abril e tem-no afixado até 31 de outubro (art. 241.º).']],
+    ['Fecho e alterações', ['A empresa pode fechar para férias dentro dos limites do art. 242.º.',
+      'Só pode alterar ou interromper férias por exigências imperiosas, pagando os prejuízos (art. 243.º).',
+      'Doença ou outro impedimento não imputável ao trabalhador suspende as férias, avisando a empresa (art. 244.º).']],
+    ['Saída da empresa e faltas da empresa', ['Quando o contrato acaba, pagam-se as férias por gozar e as proporcionais (art. 245.º).',
+      'Se a empresa impedir de propósito o gozo, paga o triplo dos dias em falta (art. 246.º).']]
+  ];
+  function pintarRegras(caixa) {
+    REGRAS_FERIAS.forEach(function (g) {
+      caixa.appendChild(el('strong', null, g[0]));
+      var ul = el('ul');
+      g[1].forEach(function (t) { ul.appendChild(el('li', null, t)); });
+      caixa.appendChild(ul);
+    });
+    caixa.appendChild(el('p', 'contagem', 'Resumo consultado a 31/12/2026. O contrato coletivo do setor pode ter regras próprias. Em caso de dúvida, vale o texto da lei.'));
+    var a = el('a', null, 'Ver o Código do Trabalho (Diário da República)');
+    a.href = 'https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2009-34546475'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    caixa.appendChild(a);
+  }
+  function iniciarFerias(card) {
+    var abrirB = el('button', 'btn', 'Ver calendário de férias'), caixa = el('div', 'ferias oculto');
+    card.appendChild(abrirB); card.appendChild(caixa);
+    var regrasB = el('button', 'btn sec', '📖 Regras das férias (lei)'), regras = el('div', 'ferRegras oculto');
+    regrasB.onclick = function () {
+      if (!regras.firstChild) pintarRegras(regras);
+      regras.classList.toggle('oculto');
+    };
+    card.appendChild(regrasB); card.appendChild(regras);
+    var dados = null, ano, mes, de = null, ate = null, aGravar = false, quem = null;
+    var dd = function (n) { return (n < 10 ? '0' : '') + n; };
+    var curta = function (iso) { return Number(iso.slice(8)) + '/' + Number(iso.slice(5, 7)); };
+    abrirB.onclick = function () {
+      if (!caixa.classList.contains('oculto')) { caixa.classList.add('oculto'); return; }
+      caixa.classList.remove('oculto');
+      var hoje = hojeISO(); ano = +hoje.slice(0, 4); mes = +hoje.slice(5, 7) - 1; de = ate = null;
+      caixa.innerHTML = ''; caixa.appendChild(aEsperar('A carregar…'));
+      chamar('lerFerias', [token], function (res) {
+        if (!res.ok) { caixa.innerHTML = ''; caixa.appendChild(el('div', 'erro', res.erro)); return; }
+        dados = res; pintar();
+      });
+    };
+    // Pessoas com férias marcadas: nome curto, iniciais e cor (sempre a mesma para cada uma).
+    function pessoas() {
+      var p = {};
+      dados.dias.forEach(function (d) { p[d.u] = d.nome.split(' ')[0]; });
+      var chaves = Object.keys(p).sort(), res = {};
+      chaves.forEach(function (k, i) {
+        var repetida = chaves.some(function (o) { return o !== k && p[o].charAt(0) === p[k].charAt(0); });
+        res[k] = { nome: p[k], ini: p[k].slice(0, repetida ? 2 : 1), cor: CORES_FERIAS[i % CORES_FERIAS.length] };
+      });
+      return res;
+    }
+    function mudarMes(k) {
+      mes += k;
+      if (mes < 0) { mes = 11; ano--; }
+      if (mes > 11) { mes = 0; ano++; }
+      pintar();
+    }
+    function tocar(iso) {
+      if (aGravar) return;
+      if (!de || ate !== de || iso === de) { de = ate = iso; }  // 1.º toque: um dia
+      else if (iso > de) ate = iso;                             // 2.º toque: até este dia
+      else { ate = de; de = iso; }
+      pintar();
+    }
+    function gravar(marcar) { enviar('mudarFerias', marcar, marcar ? 'A marcar…' : 'A tirar…'); }
+    function fechar(sim) { enviar('fecharFerias', sim, sim ? 'A fechar…' : 'A reabrir…'); }
+    function enviar(fn, valor, espera) {
+      aGravar = true; pintar(espera);
+      var args = [token, de, ate, valor];
+      if (fn === 'mudarFerias' && dados.admin) args.push(quem || dados.eu);
+      chamar(fn, args, function (res) {
+        aGravar = false;
+        if (!res.ok) return pintar(null, res.erro);
+        dados = res; de = ate = null; pintar();
+      });
+    }
+    function pintar(espera, erro) {
+      var gente = pessoas(), porDia = {}, prefixo = ano + '-' + dd(mes + 1) + '-';
+      dados.dias.forEach(function (d) { (porDia[d.dia] = porDia[d.dia] || []).push(d.u); });
+      caixa.innerHTML = '';
+      var barra = el('div', 'ferBarra');
+      var ant = el('button', 'btn sec pequeno', '◀'), seg = el('button', 'btn sec pequeno', '▶');
+      ant.setAttribute('aria-label', 'Mês anterior'); seg.setAttribute('aria-label', 'Mês seguinte');
+      ant.onclick = function () { mudarMes(-1); }; seg.onclick = function () { mudarMes(1); };
+      barra.appendChild(ant); barra.appendChild(el('strong', null, MESES[mes] + ' ' + ano)); barra.appendChild(seg);
+      caixa.appendChild(barra);
+      var grelha = el('div', 'ferGrelha');
+      ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].forEach(function (n) { grelha.appendChild(el('div', 'ferSemana', n)); });
+      var vazios = (new Date(ano, mes, 1).getDay() + 6) % 7, total = new Date(ano, mes + 1, 0).getDate(), hoje = hojeISO();
+      for (var v = 0; v < vazios; v++) grelha.appendChild(el('div'));
+      for (var n = 1; n <= total; n++) {
+        (function (iso, n) {
+          var c = el('button', 'ferDia' + (iso === hoje ? ' hoje' : '') + (de && iso >= de && iso <= ate ? ' escolhido' : '') + (dados.fechados.indexOf(iso) >= 0 ? ' fechado' : ''));
+          c.type = 'button';
+          c.appendChild(el('span', null, (dados.fechados.indexOf(iso) >= 0 ? '🔒' : '') + n));
+          var quem = el('span', 'ferQuem');
+          (porDia[iso] || []).forEach(function (u) {
+            var m = el('i', null, gente[u].ini); m.style.background = gente[u].cor; m.title = gente[u].nome; quem.appendChild(m);
+          });
+          c.appendChild(quem);
+          c.onclick = function () { tocar(iso); };
+          grelha.appendChild(c);
+        })(prefixo + dd(n), n);
+      }
+      caixa.appendChild(grelha);
+
+      var acoes = el('div', 'ferAcoes');
+      var encerrado = dados.anosFechados.indexOf(ano) >= 0, alvo = quem || dados.eu;
+      if (encerrado) acoes.appendChild(el('p', 'contagem', '⛔ Marcações de ' + ano + ' encerradas. ' + (dados.admin ? 'Só o administrador altera.' : 'Para alterar, fale com o administrador.')));
+      if (espera) acoes.appendChild(aEsperar(espera));
+      else if (encerrado && !dados.admin) { /* só consulta */ }
+      else if (!de) acoes.appendChild(el('p', 'contagem', 'Toque no primeiro dia e depois no último.'));
+      else {
+        acoes.appendChild(el('p', 'contagem', 'Escolhido: ' + (de === ate ? curta(de) : curta(de) + ' a ' + curta(ate))));
+        if (dados.admin) {
+          acoes.appendChild(el('label', null, 'Férias de'));
+          var sel = el('select');
+          dados.pessoas.forEach(function (p) { var o = el('option', null, p.nome); o.value = p.u; sel.appendChild(o); });
+          sel.value = alvo;
+          sel.onchange = function () { quem = sel.value; pintar(); };
+          acoes.appendChild(sel);
+        }
+        var meus = dados.dias.filter(function (d) { return d.u === alvo && d.dia >= de && d.dia <= ate; }).length;
+        var proprio = alvo === dados.eu;
+        var marcarB = el('button', 'btn', proprio ? 'Marcar as minhas férias' : 'Marcar férias'), tirarB = el('button', 'btn sec', proprio ? 'Tirar as minhas férias' : 'Tirar férias');
+        marcarB.onclick = function () { gravar(true); }; tirarB.onclick = function () { gravar(false); };
+        var nFechados = dados.fechados.filter(function (d) { return d >= de && d <= ate; }).length;
+        var nDias = Math.round((Date.parse(ate) - Date.parse(de)) / 86400000) + 1;
+        if (nFechados) acoes.appendChild(el('p', 'contagem', '🔒 Há datas fechadas para férias neste período.'));
+        else acoes.appendChild(marcarB);
+        if (meus) acoes.appendChild(tirarB);
+        if (dados.admin) {
+          if (nFechados < nDias) { var fecharB = el('button', 'btn sec', '🔒 Fechar estas datas'); fecharB.onclick = function () { fechar(true); }; acoes.appendChild(fecharB); }
+          if (nFechados) { var abrirD = el('button', 'btn sec', '🔓 Reabrir estas datas'); abrirD.onclick = function () { fechar(false); }; acoes.appendChild(abrirD); }
+        }
+      }
+      if (erro) acoes.appendChild(el('div', 'erro', erro));
+      caixa.appendChild(acoes);
+
+      // Lista em texto: as férias de toda a gente no ano que se está a ver.
+      var lista = el('div', 'ferLista');
+      lista.appendChild(el('strong', null, 'Férias marcadas em ' + ano));
+      var temFerias = false;
+      Object.keys(gente).sort(function (a, b) { return gente[a].nome.localeCompare(gente[b].nome); }).forEach(function (u) {
+        var isos = dados.dias.filter(function (d) { return d.u === u && d.dia.indexOf(ano + '-') === 0; })
+          .map(function (d) { return d.dia; }).sort();
+        if (!isos.length) return;
+        var periodos = [], ini = isos[0], fim = isos[0];
+        for (var i = 1; i <= isos.length; i++) {
+          if (i < isos.length && Date.parse(isos[i]) - Date.parse(fim) <= 86400000) { fim = isos[i]; continue; }
+          periodos.push(ini === fim ? curta(ini) : curta(ini) + ' a ' + curta(fim));
+          ini = fim = isos[i];
+        }
+        var linha = el('div'), marca = el('i', null, gente[u].ini);
+        marca.style.background = gente[u].cor;
+        linha.appendChild(marca);
+        linha.appendChild(document.createTextNode(' ' + gente[u].nome + ': ' + periodos.join(', ')));
+        lista.appendChild(linha); temFerias = true;
+      });
+      if (!temFerias) lista.appendChild(el('div', 'contagem', 'Ainda ninguém marcou férias em ' + ano + '.'));
+      caixa.appendChild(lista);
+
+      if (dados.admin) {
+        var anoFecho = ano;
+        var fechoB = botaoApagar('btn sec', (encerrado ? '✅ Reabrir as marcações de ' : '⛔ Encerrar as marcações de ') + anoFecho, 'Tocar outra vez para confirmar', function () {
+          aGravar = true; fechoB.disabled = true;
+          chamar('encerrarFerias', [token, anoFecho, !encerrado], function (res) {
+            aGravar = false;
+            if (!res.ok) return pintar(null, res.erro);
+            dados = res; pintar();
+          });
+        });
+        caixa.appendChild(fechoB);
+        var anoVisto = ano, estado = el('div', 'contagem');
+        var imprimirB = botaoApagar('btn', '🖨️ Imprimir o mapa de ' + anoVisto, 'Tocar outra vez para imprimir', function () {
+          imprimirB.disabled = true; estado.textContent = 'A enviar para a impressora…';
+          chamar('imprimirFerias', [token, anoVisto], function (res) {
+            imprimirB.disabled = false; imprimirB.textContent = '🖨️ Imprimir o mapa de ' + anoVisto;
+            estado.textContent = res.ok ? 'Enviado para a impressora.' : res.erro;
+          });
+        });
+        caixa.appendChild(imprimirB); caixa.appendChild(estado);
+      }
+    }
   }
 
   // ---------- Quadro Branco: mensagens que se podem alterar e apagar uma a uma ----------
