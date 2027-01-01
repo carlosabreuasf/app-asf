@@ -73,6 +73,13 @@
   .ferRegras { margin-top:10px; font-size:14px; line-height:1.45; }
   .ferRegras ul { margin:4px 0 12px; padding-left:18px; }
   .ferRegras li { margin-bottom:4px; }
+  .concComb { margin:14px 0 2px; font-weight:700; color:#354b97; border-bottom:2px solid #f2c747; padding-bottom:2px; }
+  .concLinha { display:flex; justify-content:space-between; align-items:baseline; gap:6px; padding:5px 6px; font-size:14px; border-bottom:1px solid #e6e9f2; }
+  .concLinha.asf { background:#dbe2f6; font-weight:700; border-radius:8px 8px 0 0; }
+  .concPosto { min-width:0; }
+  .concPreco { white-space:nowrap; }
+  .concDif { display:inline-block; min-width:78px; text-align:right; font-size:13px; color:var(--cinza); }
+  .concDif.mais { color:#1e8e4a; } .concDif.menos { color:#c0392b; }
   .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
   textarea.quadro { display:block; width:100%; box-sizing:border-box; margin:10px 0 8px; padding:12px; border:2px solid #cfd6e6; border-radius:12px; background:#fff; color:#1d2321; font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
   .interruptor { display:block; margin:0 0 10px auto; min-width:110px; padding:8px 16px; border:2px solid #cfd6e6; border-radius:999px; background:#eef0f4; color:#5b6472; font:inherit; font-weight:700; cursor:pointer; }
@@ -311,7 +318,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '7.1 · 01/01/2027';
+  var VERSAO_APP = '7.2 · 01/01/2027';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -475,6 +482,7 @@
       if (sec.sol) { card.id = 'sec-' + sec.id; pintarSol(card, sec.sol); }
       if (sec.quadro) iniciarQuadro(card, s.admin, s.nome);
       if (sec.ferias) iniciarFerias(card);
+      if (sec.concorrencia) iniciarConcorrencia(card);
       sec.botoes.forEach(function (b) {
         var a;
         if (b.imprimir) {
@@ -578,6 +586,45 @@
   function verRegras() {
     if (!$('regras').firstChild) pintarRegras($('regras'));
     $('regras').classList.toggle('oculto');
+  }
+  // Preços da concorrência (DGEG): o ASF é a primeira coluna; por baixo dos outros, a diferença para o ASF.
+  function iniciarConcorrencia(card) {
+    var abrirB = el('button', 'btn', 'Ver preços'), caixa = el('div', 'oculto');
+    card.appendChild(abrirB); card.appendChild(caixa);
+    var euro = function (n) { return n.toFixed(3).replace('.', ','); };
+    abrirB.onclick = function () {
+      if (!caixa.classList.contains('oculto')) { caixa.classList.add('oculto'); return; }
+      caixa.classList.remove('oculto');
+      caixa.innerHTML = ''; caixa.appendChild(aEsperar('A ler os preços na DGEG…'));
+      chamar('concorrencia', [token], function (res) {
+        caixa.innerHTML = '';
+        if (!res.ok) { caixa.appendChild(el('div', 'erro', res.erro)); return; }
+        // Um bloco por combustível: o ASF em primeiro; ao lado dos outros, (▲/▼ diferença para o ASF).
+        res.linhas.forEach(function (l) {
+          caixa.appendChild(el('div', 'concComb', l.nome));
+          res.postos.forEach(function (p, i) {
+            var v = l.precos[i], asf = l.precos[0];
+            var linha = el('div', i ? 'concLinha' : 'concLinha asf');
+            linha.appendChild(el('span', 'concPosto', p.nome + ' · ' + p.local));
+            var preco = el('span', 'concPreco', v === null ? '–' : euro(v) + ' €');
+            if (i && v !== null && asf !== null) {
+              var d = Math.round((v - asf) * 1000) / 1000;
+              preco.appendChild(el('span', d > 0 ? 'concDif mais' : d < 0 ? 'concDif menos' : 'concDif',
+                d === 0 ? '(=)' : '(' + (d > 0 ? '▲' : '▼') + ' ' + euro(Math.abs(d)) + ')'));
+            } else preco.appendChild(el('span', 'concDif'));
+            linha.appendChild(preco); caixa.appendChild(linha);
+          });
+        });
+        caixa.appendChild(el('div', 'concComb', 'Última atualização de cada posto'));
+        res.postos.forEach(function (p) {
+          var linha = el('div', 'concLinha'), d = p.data; // 'AAAA-MM-DD HH:mm', como vem da DGEG
+          linha.appendChild(el('span', 'concPosto', p.nome + ' · ' + p.local));
+          linha.appendChild(el('span', 'concPreco', d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) + ' às ' + d.slice(11, 16) : 'sem informação'));
+          caixa.appendChild(linha);
+        });
+        caixa.appendChild(el('div', 'contagem', 'Fonte: DGEG, Preços dos Combustíveis Online. Pesquisa de ' + res.lido + ' (diária, às 6h30). Entre parênteses: diferença para o ASF (▲ mais caro, ▼ mais barato).'));
+      });
+    };
   }
   function iniciarFerias(card) {
     var abrirB = el('button', 'btn', 'Ver calendário de férias'), caixa = el('div', 'ferias oculto');
