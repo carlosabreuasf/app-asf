@@ -32,6 +32,7 @@
   .btn.pequeno { display:inline-block; width:auto; padding:8px 12px; font-size:14px; margin:6px 6px 0 0; }
   .btn.perigo { background:#fbe9e7; color:var(--erro); }
   .btn[disabled] { opacity:.6; }
+  .btn.amarelo { color:#ffe14d; }
   .erro { color:var(--erro); font-size:15px; min-height:20px; margin-top:10px; }
   .ok { color:var(--verde2); font-size:15px; min-height:20px; margin-top:10px; }
   .logo { text-align:center; margin:34px 0 8px; }
@@ -309,7 +310,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '6.9 · 31/12/2026';
+  var VERSAO_APP = '7.0 · 01/01/2027';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -496,7 +497,7 @@
           mx.stock = a; mx.tituloStock = b.titulo; mx.infoStock = el('div', 'contagem');
           card.appendChild(mx.infoStock); return;
         } else if (b.ver) {
-          a = el('button', 'btn', b.titulo);
+          a = el('button', b.amarelo ? 'btn amarelo' : 'btn', b.titulo);
           a.onclick = function () { verDocumento(b); };
         } else if (b.aniversarios) {
           a = el('button', 'btn', b.titulo);
