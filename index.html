@@ -78,6 +78,7 @@
   .concLinha.asf { background:#dbe2f6; font-weight:700; border-radius:8px 8px 0 0; }
   .concPosto { min-width:0; }
   .concPreco { white-space:nowrap; }
+  .concVelho { color:#b26a00; }
   .concDif { display:inline-block; min-width:78px; text-align:right; font-size:13px; color:var(--cinza); }
   .concDif.mais { color:#1e8e4a; } .concDif.menos { color:#c0392b; }
   .contagem.erroMx { color:#c0392b; font-weight:700; font-size:14px; }
@@ -318,7 +319,7 @@
   document.getElementById('imgTopo').src = LOGO;
   document.getElementById('imgLogin').src = LOGO;
   // Versão deste ecrã. Tem de ser igual à VERSAO do Code.gs.
-  var VERSAO_APP = '7.2 · 01/01/2027';
+  var VERSAO_APP = '7.3 · 01/01/2027';
   document.getElementById('versao').textContent = 'Versão ' + VERSAO_APP;
   var CHAVE = 'asf_token';
   // O token fica no armazenamento do browser E, com "Manter sessão", no endereço
@@ -605,7 +606,10 @@
           res.postos.forEach(function (p, i) {
             var v = l.precos[i], asf = l.precos[0];
             var linha = el('div', i ? 'concLinha' : 'concLinha asf');
-            linha.appendChild(el('span', 'concPosto', p.nome + ' · ' + p.local));
+            // Preço sem atualização na DGEG há mais de 14 dias: avisa na própria linha.
+            var velho = p.data && Date.now() - new Date(p.data.replace(' ', 'T')).getTime() > 14 * 86400000;
+            linha.appendChild(el('span', velho ? 'concPosto concVelho' : 'concPosto', p.nome + ' · ' +
+              (velho ? 'preço de ' + p.data.slice(8, 10) + '/' + p.data.slice(5, 7) : p.local)));
             var preco = el('span', 'concPreco', v === null ? '–' : euro(v) + ' €');
             if (i && v !== null && asf !== null) {
               var d = Math.round((v - asf) * 1000) / 1000;
